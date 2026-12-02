@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $code = strtoupper(trim((string)($_POST['codigo'] ?? '')));
         if ($code === '') $code = strtoupper(bin2hex(random_bytes(3)));
         $max = max(1, (int)($_POST['max_usos'] ?? 300));
-        $dias = (int)($_POST['dias'] ?? 7);
+        $dias = (int)($_POST['dias'] ?? 0);
         $vence = $dias > 0 ? date('Y-m-d 23:59:59', strtotime("+$dias days")) : null;
         if (!preg_match('/^[A-Za-z0-9_-]{4,40}$/', $code)) {
             flash('El código debe tener de 4 a 40 letras, números, guiones o guiones bajos.', 'err');
@@ -35,6 +35,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (int)($_POST['id'] ?? 0);
         $db->prepare('UPDATE codigos_gratis SET activo = 1 - activo WHERE id=?')->execute([$id]);
         flash('Estado del código actualizado.');
+    } elseif ($act === 'reactivar') {
+        $id = (int)($_POST['id'] ?? 0);
+        $db->prepare('UPDATE codigos_gratis SET activo=1, vence=NULL WHERE id=?')->execute([$id]);
+        flash('Código reactivado, sin fecha de vencimiento. Se desactiva solo cuando vos quieras.');
+    } elseif ($act === 'mas_usos') {
+        $id = (int)($_POST['id'] ?? 0);
+        $db->prepare('UPDATE codigos_gratis SET max_usos = max_usos + 100 WHERE id=?')->execute([$id]);
+        flash('Se sumaron 100 descargas al código.');
     } elseif ($act === 'quitar') {
         $pk = (int)($_POST['product_id'] ?? 0);
         $db->prepare('UPDATE products SET gratis=0 WHERE id=?')->execute([$pk]);
@@ -75,7 +83,7 @@ admin_head('Gratis'); ?>
     <p><label>Código (dejalo vacío para generar uno)<br>
       <input type="text" name="codigo" maxlength="40" placeholder="Ej: GRATIS2027"></label></p>
     <p><label>Máximo de descargas<br><input type="number" name="max_usos" value="300" min="1"></label>
-       <label>Vence en (días, 0 = nunca)<br><input type="number" name="dias" value="7" min="0"></label></p>
+       <label>Vence en (días, 0 = nunca vence)<br><input type="number" name="dias" value="0" min="0"></label></p>
     <p><button class="btn" type="submit">Crear código</button></p>
   </form>
 </div>
@@ -111,7 +119,7 @@ admin_head('Gratis'); ?>
       </details>
       <?php endif; ?>
     </div>
-    <div class="pact"><form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$c['id'] ?>"><button class="btn sm o" name="act" value="toggle"><?= $c['activo'] ? 'Desactivar' : 'Activar' ?></button></form></div>
+    <div class="pact"><form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$c['id'] ?>"><?php if ($vencido): ?><button class="btn sm" name="act" value="reactivar">Reactivar (sin vencimiento)</button> <?php endif; ?><?php if ($agotado): ?><button class="btn sm" name="act" value="mas_usos">+100 descargas</button> <?php endif; ?><button class="btn sm o" name="act" value="toggle"><?= $c['activo'] ? 'Desactivar' : 'Activar' ?></button></form></div>
   </div>
 <?php endforeach; ?>
 </div>
