@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($code === '') $code = strtoupper(bin2hex(random_bytes(3)));
         $max = max(1, (int)($_POST['max_usos'] ?? 300));
         $dias = (int)($_POST['dias'] ?? 0);
-        $vence = $dias > 0 ? date('Y-m-d 23:59:59', strtotime("+$dias days")) : null;
+        $vence = null; // sin fecha de vencimiento
         if (!preg_match('/^[A-Za-z0-9_-]{4,40}$/', $code)) {
             flash('El código debe tener de 4 a 40 letras, números, guiones o guiones bajos.', 'err');
         } elseif ($pk <= 0) {
@@ -82,8 +82,7 @@ admin_head('Gratis'); ?>
       </select></label></p>
     <p><label>Código (dejalo vacío para generar uno)<br>
       <input type="text" name="codigo" maxlength="40" placeholder="Ej: GRATIS2027"></label></p>
-    <p><label>Máximo de descargas<br><input type="number" name="max_usos" value="300" min="1"></label>
-       <label>Vence en (días, 0 = nunca vence)<br><input type="number" name="dias" value="0" min="0"></label></p>
+    <p><label>Límite de descargas (se desactiva solo al llegar)<br><input type="number" name="max_usos" value="300" min="1"></label></p>
     <p><button class="btn" type="submit">Crear código</button></p>
   </form>
 </div>
@@ -105,14 +104,14 @@ admin_head('Gratis'); ?>
 <?php if (!$codes): ?><div class="card empty">Todavía no creaste códigos.</div><?php endif; ?>
 <div class="plist">
 <?php foreach ($codes as $c):
-    $vencido = $c['vence'] !== null && strtotime((string)$c['vence']) < time();
+    $vencido = false; // los códigos ya no vencen por fecha
     $agotado = (int)$c['usos'] >= (int)$c['max_usos'];
     $estado = !$c['activo'] ? 'Desactivado' : ($vencido ? 'Vencido' : ($agotado ? 'Agotado' : 'Activo'));
     $lista = $usos[(int)$c['id']] ?? [];
 ?>
   <div class="pitem<?= $estado === 'Activo' ? '' : ' off' ?>">
     <div class="pinfo"><b><?= h($c['codigo']) ?></b> <span class="muted">· <?= h(strip_tags(str_replace('*', '', (string)$c['ptitle']))) ?></span>
-      <span class="tags"><em class="<?= $estado === 'Activo' ? 't-ok' : 't-warn' ?>"><?= h($estado) ?></em><em class="t-ok"><?= (int)$c['usos'] ?> / <?= (int)$c['max_usos'] ?> usos</em><?php if ($c['vence']): ?><em class="t-warn">vence <?= h((string)$c['vence']) ?></em><?php endif; ?></span>
+      <span class="tags"><em class="<?= $estado === 'Activo' ? 't-ok' : 't-warn' ?>"><?= h($estado) ?></em><em class="t-ok"><?= (int)$c['usos'] ?> / <?= (int)$c['max_usos'] ?> usos</em></span>
       <?php if ($lista): ?>
       <details><summary class="muted">Emails que descargaron (<?= count($lista) ?>)</summary>
         <ul><?php foreach ($lista as $u): ?><li><?= h($u['email']) ?> <span class="muted">· <?= h((string)$u['created_at']) ?></span></li><?php endforeach; ?></ul>

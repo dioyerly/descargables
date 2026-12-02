@@ -82,7 +82,7 @@ function gratis_redeem(string $codigo, string $email, string $ip): array {
         $st->execute([$codigo]);
         $c = $st->fetch();
         if (!$c || !(int)$c['activo'] || !(int)$c['pvisible']) { $pdo->rollBack(); return $fail('Ese código no es válido.'); }
-        if ($c['vence'] !== null && strtotime((string)$c['vence']) < time()) { $pdo->rollBack(); return $fail('Este código ya venció.'); }
+        // Sin vencimiento por fecha: el código se corta solo al llegar a max_usos, o cuando lo desactivás vos.
         if ((int)$c['usos'] >= (int)$c['max_usos']) { $pdo->rollBack(); return $fail('Se agotaron las descargas de este código.'); }
         $st = $pdo->prepare('SELECT id FROM codigos_usos WHERE codigo_id=? AND email=?');
         $st->execute([$c['id'], $email]);
