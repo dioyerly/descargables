@@ -25,6 +25,7 @@ require_once __DIR__ . '/gratis.php';
 require_once __DIR__ . '/promo.php';
 require_once __DIR__ . '/guia.php';
 require_once __DIR__ . '/secciones.php';
+require_once __DIR__ . '/relacionados.php';
 
 function h(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 

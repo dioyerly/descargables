@@ -47,7 +47,7 @@ function temas(): array {
 function para_quien(string $slug): string {
     return ['todo-memoria' => 'Personas mayores', 'agenda-todo-memoria-2027' => 'Personas mayores', 'esta-tarde-juntos' => 'Alzheimer o demencia inicial', 'un-paso-a-la-vez' => 'Adultos',
         'agenda-que-hago-ahora' => 'Adultos', 'mision-foco' => 'Niños de 6 a 10 años', 'leer-sin-apuro' => 'Niños de 7 a 10 años', 'rutinas-visuales' => 'Niños de 3 a 7 años', 'nuestro-plan-en-familia' => 'Familias con hijos de 6 a 16 años',
-        'baja-la-marea' => 'Adultos', 'refugio-de-bolsillo' => 'Ataques de pánico, adultos', 'a-tu-lado' => 'Para días de ánimo bajo', 'repite-y-suelta' => 'Para bajar el estrés', 'mantras-con-sentido' => 'Mantras para colorear, adultos', 'agenda-con-calma-2027' => 'Adultos'][$slug] ?? '';
+        'baja-la-marea' => 'Adultos', 'refugio-de-bolsillo' => 'Ataques de pánico, adultos', 'a-tu-lado' => 'Para días de ánimo bajo', 'repite-y-suelta' => 'Para bajar el estrés', 'mantras-con-sentido' => 'Mantras para colorear, adultos', 'agenda-con-calma-2027' => 'Adultos', 'agenda-nos-entendemos' => 'Familias con niños de 3 a 10 años'][$slug] ?? '';
 }
 /** Franja de color con el tema (símbolo + nombre + para quién): se ve antes que nada en la tarjeta y en la ficha */
 function franja_tema(array $p): void {

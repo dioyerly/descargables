@@ -16,11 +16,19 @@ $o = $st->fetch();
 if (!$o) stop('Enlace no válido.');
 if ($o['expires_at'] && strtotime((string)$o['expires_at']) < time()) stop('Este enlace venció. Escribinos por WhatsApp y te lo renovamos.', 410);
 
-$files = ($d = json_decode((string)$o['files'], true)) && is_array($d) ? $d : [];
-if (!$files && $o['file_name'] !== '') $files = [['stored' => $o['file_name'], 'orig' => $o['file_orig'], 'size' => 0]];
+$prods = [$o + ['t' => $o['product_title']]];   // el producto comprado y los que sumó a la misma compra
+if ($jt = order_junta($o)) {
+    $prods[0]['t'] = $jt[0]['t'];
+    $q = db()->prepare('SELECT file_name, file_orig, files, ext_url FROM products WHERE id=?');
+    foreach (array_slice($jt, 1) as $x) { $q->execute([(int)$x['id']]); if ($r = $q->fetch()) $prods[] = $r + ['t' => $x['t']]; }
+}
 $items = [];   // lo que se puede descargar: archivos + link externo
-foreach ($files as $i => $fl) $items[] = ['k' => 'f' . $i, 'orig' => $fl['orig'] ?: 'descarga', 'stored' => $fl['stored'], 'size' => (int)($fl['size'] ?? 0), 'g' => (string)($fl['g'] ?? '')];
-if ($o['ext_url'] !== '' && safe_url($o['ext_url'])) $items[] = ['k' => 'u', 'orig' => 'Enlace de descarga', 'stored' => '', 'size' => 0, 'g' => '', 'url' => $o['ext_url']];
+foreach ($prods as $n => $r) {
+    $files = ($d = json_decode((string)$r['files'], true)) && is_array($d) ? $d : []; $pre = $n ? 's' . $n : '';
+    if (!$files && $r['file_name'] !== '') $files = [['stored' => $r['file_name'], 'orig' => $r['file_orig'], 'size' => 0]];
+    foreach ($files as $i => $fl) $items[] = ['k' => $pre . 'f' . $i, 'p' => $n, 'orig' => $fl['orig'] ?: 'descarga', 'stored' => $fl['stored'], 'size' => (int)($fl['size'] ?? 0), 'g' => (string)($fl['g'] ?? '')];
+    if ($r['ext_url'] !== '' && safe_url($r['ext_url'])) $items[] = ['k' => $pre . 'u', 'p' => $n, 'orig' => 'Enlace de descarga', 'stored' => '', 'size' => 0, 'g' => '', 'url' => $r['ext_url']];
+}
 if (!$items) stop('El archivo no está disponible. Escribinos y lo resolvemos.', 500);
 
 $limit = max(1, (int)cfg('download.max', 5)) * count($items);
@@ -33,15 +41,16 @@ if ($pick === '') {   // varios archivos: lista de descarga
 <link rel="stylesheet" href="<?= h($B) ?>/assets/css/site.css?v=<?= $v ?>"><link rel="stylesheet" href="<?= h($B) ?>/assets/css/detalle.css?v=<?= $v ?>"></head>
 <body class="solo"><header class="pad solid"><a class="logo" href="<?= h($B) ?>/"><img class="mark" src="<?= h($B) ?>/assets/img/logo-emblema.png" alt="" width="34" height="34">EstrategIA<small>Descargables</small></a></header>
 <main class="thanks"><div class="card"><div class="k" style="color:var(--acc)">Tus archivos</div><h1>Descargá <span class="serif">cada uno.</span></h1>
-<p><b><?= h($o['product_title']) ?></b></p>
+<?php if (count($prods) === 1): ?><p><b><?= h($o['product_title']) ?></b></p><?php endif; ?>
 <?php $corto = fn(string $o): string => trim((string)preg_replace('/^.* - /u', '', pathinfo($o, PATHINFO_FILENAME)));
 $url = fn(array $it): string => $B . '/descargar.php?t=' . $t . '&f=' . $it['k'];
-$gr = []; foreach ($items as $it) if ($it['g'] !== '') $gr[$it['g']][] = $it; ?>
-<ul class="bajar"><?php foreach ($items as $it): if ($it['g'] !== '') continue; ?><li><span><b><?= h($it['k'] === 'u' ? $it['orig'] : $corto($it['orig'])) ?></b><small><?= h($it['k'] === 'u' ? 'Se abre en otra página' : file_kind($it['orig'])) ?><?= $it['size'] ? ' · ' . h(human_size($it['size'])) : '' ?></small></span><a class="btn" href="<?= h($url($it)) ?>" aria-label="Descargar <?= h($corto($it['orig'])) ?>">Descargar</a></li><?php endforeach; ?></ul>
+$hayGr = false; foreach ($prods as $n => $r): $gr = []; $suy = array_filter($items, fn($x) => $x['p'] === $n); foreach ($suy as $it) if ($it['g'] !== '') { $gr[$it['g']][] = $it; $hayGr = true; }
+if (count($prods) > 1): ?><h2 class="b-t"><?= h($r['t']) ?></h2><?php endif; ?>
+<ul class="bajar"><?php foreach ($suy as $it): if ($it['g'] !== '') continue; ?><li><span><b><?= h(isset($it['url']) ? $it['orig'] : $corto($it['orig'])) ?></b><small><?= h(isset($it['url']) ? 'Se abre en otra página' : file_kind($it['orig'])) ?><?= $it['size'] ? ' · ' . h(human_size($it['size'])) : '' ?></small></span><a class="btn" href="<?= h($url($it)) ?>" aria-label="Descargar <?= h($corto($it['orig'])) ?>">Descargar</a></li><?php endforeach; ?></ul>
 <?php if ($gr): ?><h2 class="b-t">Imágenes sueltas</h2><p class="b-p">Tocá una imagen para descargarla. Bajá solo las que te gusten.</p>
 <?php foreach ($gr as $g => $its): ?><details class="b-g"<?= $g === array_key_first($gr) ? ' open' : '' ?>><summary><?= h($g) ?> <small><?= count($its) ?></small></summary>
 <div class="b-i<?= count($its) <= 12 && str_starts_with($g, 'Portada') ? ' gde' : (preg_match('/dibujos|notas vacías/u', $g) ? ' dib' : '') ?>"><?php foreach ($its as $it): $n = $corto($it['orig']); if (str_starts_with($g, 'Portada')) $n = trim((string)preg_replace('/^.*Portada \d+ /u', '', pathinfo($it['orig'], PATHINFO_FILENAME))); ?><a href="<?= h($url($it)) ?>" title="<?= h($n) ?>"><img src="<?= h($url($it)) ?>&amp;v=1" alt="<?= h($n) ?>" loading="lazy"><?php if (str_starts_with($g, 'Portada')): ?><span><?= h($n) ?></span><?php endif; ?></a><?php endforeach; ?></div>
-<button type="button" class="b-all">Descargar las <?= count($its) ?></button></details><?php endforeach; ?>
+<button type="button" class="b-all">Descargar las <?= count($its) ?></button></details><?php endforeach; endif; endforeach; if ($hayGr): ?>
 <script>
 document.querySelectorAll('.b-all').forEach(function(b){var t=b.textContent;b.onclick=function(){
  var a=[].slice.call(b.parentNode.querySelectorAll('.b-i a')),i=0;b.disabled=true;
@@ -64,7 +73,7 @@ if (isset($_GET['v']) && $sel['g'] !== '' && is_file($pv = PRIVATE_DIR . '/' . b
 }
 if ((int)$o['downloads'] >= $limit) stop('Llegaste al máximo de descargas. Escribinos y te ayudamos.', 410);
 db()->prepare('UPDATE orders SET downloads=downloads+1 WHERE id=?')->execute([$o['id']]);
-if ($sel['k'] === 'u') { header('Location: ' . $sel['url']); exit; }
+if (isset($sel['url'])) { header('Location: ' . $sel['url']); exit; }
 $path = PRIVATE_DIR . '/' . basename($sel['stored']);
 if (!is_file($path)) stop('El archivo no está disponible. Escribinos y lo resolvemos.', 500);
 $orig = $sel['orig'];

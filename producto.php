@@ -13,6 +13,7 @@ if (!empty($nf)) { ?><!doctype html><html lang="es"><head><meta charset="utf-8">
 $plain = strip_tags(str_replace('*', '', (string)$p['title']));
 $imgs = array_map(fn($im) => $B . '/uploads/' . rawurlencode($im), $p['images']);
 $sale = product_for_sale($p);
+$rel = relacionados($p, tienda_products());
 $err = isset($_GET['err']) ? mb_substr((string)$_GET['err'], 0, 160) : '';
 $paras = array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', (string)$p['long']) ?: [])));
 $ar = preg_match('~^\d+/\d+$~', (string)$p['ar']) ? $p['ar'] : '3/4';
@@ -51,8 +52,9 @@ $typeLbl = types()[$p['type']] ?? '';
         <input type="hidden" name="slug" value="<?= h($p['id']) ?>">
         <input type="text" name="web" value="" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
         <label>Tu email<input type="email" name="email" required maxlength="190" placeholder="nombre@correo.com" autocomplete="email"><small>Ahí te mandamos el enlace de descarga.</small></label>
-        <?php if (mp_configured()): ?><button class="btn big" type="submit" name="metodo" value="mp">Comprar · <?= h(format_price($p['price'])) ?></button><?php endif; ?>
-        <?php if (pp_available($p)): ?><button class="btn <?= mp_configured() ? 'o ' : 'big' ?>" type="submit" name="metodo" value="paypal" style="margin-top:10px;width:100%"><?= mp_configured() ? 'Pagar desde el exterior · USD ' . h(number_format(pp_usd_amount($p), 2)) . ' (PayPal)' : 'Comprar · USD ' . h(number_format(pp_usd_amount($p), 2)) . ' (PayPal)' ?></button><small>¿Tu tarjeta es de otro país? Pagá en dólares con PayPal: tarjeta internacional o cuenta PayPal.</small><?php endif; ?>
+        <?php sumar_html($rel['sumar'], es_mc($p) ? 'Armá tu kit: sumalo a esta compra' : 'Sumalo a esta compra'); ?>
+        <?php if (mp_configured()): ?><button class="btn big" type="submit" name="metodo" value="mp" data-base-ars="<?= h((string)(float)$p['price']) ?>">Comprar · <?= h(format_price($p['price'])) ?></button><?php endif; ?>
+        <?php if (pp_available($p)): ?><button class="btn <?= mp_configured() ? 'o ' : 'big' ?>" type="submit" name="metodo" value="paypal" data-base-usd="<?= h((string)pp_usd_amount($p)) ?>" style="margin-top:10px;width:100%"><?= mp_configured() ? 'Pagar desde el exterior · USD ' . h(number_format(pp_usd_amount($p), 2)) . ' (PayPal)' : 'Comprar · USD ' . h(number_format(pp_usd_amount($p), 2)) . ' (PayPal)' ?></button><small>¿Tu tarjeta es de otro país? Pagá en dólares con PayPal: tarjeta internacional o cuenta PayPal.</small><?php endif; ?>
       </form>
       <ul class="trust"><li><?= mp_configured() ? 'Pago seguro con Mercado Pago' . (pp_available($p) ? ' o PayPal' : '') : 'Pago seguro con PayPal' ?></li><li>Descarga al instante</li><li>Producto digital: no se envía nada físico</li></ul>
     <?php else: ?>
@@ -62,12 +64,14 @@ $typeLbl = types()[$p['type']] ?? '';
     <?php endif; ?>
     </div>
 
+    <?php if ($rel['kit']): ?><a class="alkit" href="<?= h(product_url((string)$rel['kit']['id'])) ?>"><img src="<?= h($B) ?>/uploads/<?= h(rawurlencode($rel['kit']['images'][0])) ?>" alt="" width="60" height="60" loading="lazy"><span><b>¿La querés con todo? Mirá el <?= h(titulo_plano($rel['kit'])) ?></b><small><?= h((string)$rel['kit']['desc']) ?></small></span><em><?= h(format_price((float)$rel['kit']['price'])) ?></em></a><?php endif; ?>
     <dl class="datos"><?php foreach (ficha_uso($p) as $k => $t): if ($t === '') continue; ?><div><dt><?= h($k) ?></dt><dd><?= h($t) ?></dd></div><?php endforeach; ?></dl>
     <?php if ($p['feats']): ?><h2>Qué incluye</h2><ul class="feats"><?php foreach ($p['feats'] as $f): ?><li><?= h($f) ?></li><?php endforeach; ?></ul><?php endif; ?>
     <?php if ($p['meta']): ?><div class="meta"><?php foreach ($p['meta'] as $m): ?><span><?= h($m) ?></span><?php endforeach; ?></div><?php endif; ?>
     <?php if ($paras): ?><details class="mas"><summary><span>Leer todo el detalle</span></summary><?php foreach ($paras as $para): ?><p class="body"><?= nl2br(h($para)) ?></p><?php endforeach; ?></details><?php endif; ?>
   </section>
 </main>
+<?php mas_html($rel['mas']); ?>
 
 <?php guia_burbuja($p['type'] === 'excel' ? 'excel' : (!en_agendas($p) ? 'cuadernos' : (es_mc($p) ? 'telefono' : ['telefono' => 'notas', 'interactivas' => 'interactivas', 'imprimir' => 'imprimir', 'kits' => 'kit'][uso_de($p)]))); ?>
 <?php if (promo_alcanza($p) && $sale) promo_bubble('#comprar', 0, (int)($p['off'] ?? 0), (float)$p['price']); ?>

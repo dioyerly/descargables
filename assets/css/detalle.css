@@ -107,3 +107,20 @@ body.solo{background:var(--paper)}
 .b-i.dib img{max-height:78px;max-width:84px}
 .b-i.gde{display:grid;grid-template-columns:repeat(3,1fr);align-items:end}.b-i.gde a{flex-direction:column}.b-i.gde img{max-height:130px;max-width:100%}.b-i.gde span{font-size:13px;line-height:1.25;margin-top:6px;text-align:center}
 .b-all{margin:14px 0 20px;min-height:46px;padding:0 18px;border-radius:99px;border:1.5px solid currentColor;background:none;color:inherit;font:600 15px var(--sans);cursor:pointer}
+
+/* sumar a la compra + parecidos */
+.sumar{border:0;margin:4px 0 18px;padding:0;min-width:0}.sumar legend{font:700 17px/1.3 var(--sans);padding:0 0 8px}
+.buy .su,.alkit{display:grid;grid-template-columns:24px 60px minmax(0,1fr) auto;gap:12px;align-items:center;margin:0;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--fg) 18%,transparent);cursor:pointer}
+.su:last-child{border-bottom:1px solid color-mix(in srgb,var(--fg) 18%,transparent)}
+.su input{width:24px;height:24px;margin:0;accent-color:var(--fg)}.su img,.alkit img{width:60px;height:60px;object-fit:cover;object-position:top;border-radius:8px}
+.su b,.alkit b{display:block;font:600 15px/1.25 var(--sans);color:var(--fg)}.buy .su small,.alkit small{margin:3px 0 0;font:400 13px/1.35 var(--sans);color:var(--fg2)}.su em,.alkit em{font:700 15px var(--sans);font-style:normal;white-space:nowrap}
+.su:has(input:checked) b{text-decoration:underline;text-underline-offset:3px}.su input:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+.alkit{grid-template-columns:60px minmax(0,1fr) auto;margin-top:18px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg);text-decoration:none}.alkit small{display:block}.alkit:hover b{text-decoration:underline}
+.mastb{padding:10px var(--lado) 70px;color:var(--fg)}.mastb h2{font:800 clamp(26px,2.6vw,38px)/1.1 var(--sans);letter-spacing:-.03em;margin:0 0 20px}
+.mt-l{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 22px}.mt-l a{color:inherit;text-decoration:none;min-width:0}
+.mt-l img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;background:var(--chip);border-radius:12px;margin-bottom:10px}
+.mt-l small{display:block;font:400 14px/1.35 var(--sans);color:var(--fg2)}.mt-l b{display:block;font:700 18px/1.2 var(--sans);letter-spacing:-.015em;margin:4px 0 5px}.mt-l span{font:700 16px var(--sans)}.mt-l a:hover b{text-decoration:underline}
+@media(max-width:860px){.mastb{padding:6px 0 46px}.mastb h2{padding:0 22px;margin-bottom:14px}.mt-l{display:flex;gap:14px;overflow-x:auto;padding:0 22px 8px;scroll-snap-type:x proximity;scroll-padding:22px}.mt-l a{flex:0 0 154px;scroll-snap-align:start}.mt-l b{font-size:16px}
+.buy .su{gap:10px;grid-template-columns:24px 52px minmax(0,1fr) auto}.su img{width:52px;height:52px}}
+/* en los temas oscuros no se leía lo que se escribía */
+.buy input[type=email]{background:#fff;border-color:color-mix(in srgb,var(--fg) 35%,#8a8a8a)}.buy input[type=email]::placeholder{color:#6b6862;opacity:1}

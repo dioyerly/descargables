@@ -119,7 +119,7 @@ foreach ($q("SELECT t, page, n, COUNT(*) c FROM events WHERE ts >= ? AND n <> ''
     if ($r['t'] === 'wa' && in_array($r['n'], ['inicio', 'detalle', 'legales', 'otra'], true)) continue;
     $add((string)$r['n'], ['seen' => 'seen', 'buy' => 'buy', 'wa' => 'wa', 'demo' => 'demo', 'pv' => 'det'][$r['t']], (float)$r['c']);
 }
-foreach ($q("SELECT product_title n, COUNT(*) c, SUM(amount) s FROM orders WHERE status='paid' AND paid_at >= ? GROUP BY product_title", [$from]) as $r) { $add((string)$r['n'], 'sold', (float)$r['c']); $add((string)$r['n'], 'rev', (float)$r['s']); }
+foreach (ventas_por_producto((string)$from) as $n => [$c, $s]) { $add((string)$n, 'sold', (float)$c); $add((string)$n, 'rev', (float)$s); }
 $score = fn($p) => $p['det'] * 3 + $p['seen'] + $p['wa'] * 4 + $p['demo'] * 2 + $p['buy'] * 6 + $p['sold'] * 10;
 uasort($prod, fn($a, $b) => $score($b) <=> $score($a));
 $productos = [];

@@ -62,6 +62,7 @@ function pp_start_checkout(array $p, string $email): string {
     $title = strip_tags(str_replace('*', '', $p['title']));
     $pdo->prepare("INSERT INTO orders (code, product_id, product_title, amount, currency, buyer_email, status, ip, method) VALUES (?,?,?,?,?,?,?,?,'pp')")
         ->execute([$code, $p['pk'], $title, $usd, 'USD', $email, 'pending', substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 45)]);
+    order_junta_save($code, $p, true);
     $o = pp_api('POST', '/v2/checkout/orders', [
         'intent' => 'CAPTURE',
         'purchase_units' => [[

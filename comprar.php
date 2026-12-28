@@ -15,6 +15,13 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) $fail
 $st = db()->prepare("SELECT COUNT(*) FROM orders WHERE ip=? AND created_at > (NOW() - INTERVAL 1 HOUR)");
 $st->execute([substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 45)]);
 if ((int)$st->fetchColumn() >= 15) $fail('Demasiados intentos. Probá de nuevo en un rato.');
+$mas = [];
+foreach (array_slice(array_unique(array_filter((array)($_POST['mas'] ?? []), 'is_string')), 0, 3) as $s) {   // lo que sumó a la misma compra
+    $o = find_product(tienda_products(), $s);
+    if (!$o || $o['id'] === $p['id'] || !$o['visible'] || !product_for_sale($o)) $fail('Uno de los productos que sumaste ya no está a la venta. No se hizo ningún cobro.');
+    if (!kit_incluye($p, $o)) $mas[] = $o;
+}
+$p = compra_junta($p, $mas);
 $pp = ($_POST['metodo'] ?? '') === 'paypal';
 if ($pp ? !pp_available($p) : !mp_configured()) $fail('Ese medio de pago no está disponible para este producto.');
 try { $url = $pp ? pp_start_checkout($p, $email) : mp_start_checkout($p, $email); order_trail_save($email); }

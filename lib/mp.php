@@ -21,12 +21,13 @@ function mp_start_checkout(array $p, string $email): string {
     $code = bin2hex(random_bytes(16));
     $st = $pdo->prepare('INSERT INTO orders (code, product_id, product_title, amount, currency, buyer_email, status, ip) VALUES (?,?,?,?,?,?,?,?)');
     $st->execute([$code, $p['pk'], strip_tags(str_replace('*', '', $p['title'])), $p['price'], 'ARS', $email, 'pending', substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 45)]);
+    order_junta_save($code, $p);
     $back = site_url('gracias.php?o=' . $code);
     $pref = mp_api('POST', '/checkout/preferences', [
-        'items' => [[
-            'id' => $p['id'], 'title' => strip_tags(str_replace('*', '', $p['title'])), 'description' => 'Producto digital descargable',
-            'quantity' => 1, 'currency_id' => 'ARS', 'unit_price' => (float)$p['price'],
-        ]],
+        'items' => array_map(fn($x) => [
+            'id' => $x['id'], 'title' => titulo_plano($x), 'description' => 'Producto digital descargable',
+            'quantity' => 1, 'currency_id' => 'ARS', 'unit_price' => (float)$x['price'],
+        ], $p['junta'] ?? [$p]),
         'payer' => ['email' => $email],
         'external_reference' => $code,
         'back_urls' => ['success' => $back, 'pending' => $back, 'failure' => $back],

@@ -12,4 +12,9 @@ $('lbx').onclick=()=>lb.classList.remove('open');lb.addEventListener('click',e=>
 $('lbn').onclick=()=>{ci=(ci+1)%imgs.length;show();setMain(ci)};$('lbp').onclick=()=>{ci=(ci+imgs.length-1)%imgs.length;show();setMain(ci)};
 document.addEventListener('keydown',e=>{if(!lb.classList.contains('open'))return;if(e.key==='Escape')lb.classList.remove('open');if(e.key==='ArrowRight')$('lbn').click();if(e.key==='ArrowLeft')$('lbp').click()});
 if(imgs.length<2){$('lbn').style.display='none';$('lbp').style.display='none'}
+/* lo que se suma a la misma compra: actualiza el total de los botones */
+(function(){const c=[].slice.call(document.querySelectorAll('.su input'));if(!c.length)return;const mp=document.querySelector('[data-base-ars]'),pp=document.querySelector('[data-base-usd]'),pt=pp?pp.textContent:'',base=+document.body.dataset.price;
+function t(){let a=base,u=pp?+pp.dataset.baseUsd:0,n=0;c.forEach(x=>{if(x.checked){a+=+x.dataset.ars;u+=+x.dataset.usd;n++}});
+if(mp)mp.textContent='Comprar'+(n?' los '+(n+1):'')+' · $ '+a.toLocaleString('es-AR');if(pp)pp.textContent=pt.replace(/USD [\d.,]+/,'USD '+u.toFixed(2));document.body.dataset.price=a}
+c.forEach(x=>x.addEventListener('change',t));t()})();
 })();
