@@ -32,7 +32,7 @@ admin_head('Productos'); ?>
 <div class="pitem<?= empty($p['visible']) ? ' off' : '' ?>">
   <div class="thumb"><?php if ($img): ?><img src="../uploads/<?= h(rawurlencode($img)) ?>" alt=""><?php endif; ?></div>
   <div class="pinfo"><b><?= h(str_replace('*', '', (string)$p['title'])) ?></b>
-    <span class="muted"><?php foreach ($p['files'] as $fl): ?>📄 <?= h($fl['orig']) ?> (<?= h(file_kind($fl['orig'])) ?>, <?= h(human_size((int)($fl['size'] ?? 0))) ?>) · <?php endforeach; ?></span>
+    <span class="muted"><?php $sueltas = array_filter($p['files'], fn($f) => !empty($f['g'])); foreach ($p['files'] as $fl): if (!empty($fl['g'])) continue; ?>📄 <?= h($fl['orig']) ?> (<?= h(file_kind($fl['orig'])) ?>, <?= h(human_size((int)($fl['size'] ?? 0))) ?>) · <?php endforeach; ?><?php if ($sueltas): ?>🖼 <?= count($sueltas) ?> imágenes sueltas<?php endif; ?></span>
     <span class="muted"><?= h($types[$p['type'] ?? 'print'] ?? '') ?> · <?= count($p['images'] ?? []) ?> fotos · tema <?= h($themes[$p['theme'] ?? '']['label'] ?? '-') ?></span>
     <span class="tags"><?php if (empty($p['visible'])): ?><em class="t-off">Oculto</em><?php endif; ?><?php if (!empty($p['landing'])): ?><em class="t-ok">Solo link externo</em><?php elseif ($p['price'] <= 0): ?><em class="t-warn">Falta el precio</em><?php else: ?><em class="t-ok"><?= h(format_price($p['price'])) ?></em><?php endif; ?><?php if (empty($p['landing']) && empty($p['files']) && $p['ext_url'] === ''): ?><em class="t-warn">Falta el archivo</em><?php endif; ?></span></div>
   <div class="pact">

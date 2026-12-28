@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ext = strtolower(pathinfo((string)$n, PATHINFO_EXTENSION));
         if ($er !== UPLOAD_ERR_OK) { $errors[] = $n . ': no se pudo subir (' . ($er === UPLOAD_ERR_INI_SIZE || $er === UPLOAD_ERR_FORM_SIZE ? 'supera el límite de tu hosting; usá el link de descarga' : 'error ' . $er) . ').'; continue; }
         if (!in_array($ext, ['pdf','zip','html','epub','xlsx','docx'], true)) { $errors[] = $n . ': archivo no permitido (PDF, ZIP, HTML, EPUB, XLSX o DOCX).'; continue; }
-        if (count($files) >= 6) { $errors[] = 'Máximo 6 archivos por producto.'; break; }
+        if (count(array_filter($files, fn($f) => empty($f['g']))) >= 10) { $errors[] = 'Máximo 10 archivos por producto.'; break; }
         ensure_dirs(); $stored = bin2hex(random_bytes(12)) . '.dat';
         if (move_uploaded_file($uf['tmp_name'][$i], PRIVATE_DIR . '/' . $stored)) $files[] = ['stored' => $stored, 'orig' => mb_substr(basename((string)$n), 0, 180), 'size' => (int)$uf['size'][$i]];
         else $errors[] = $n . ': no se pudo guardar en el servidor.';
@@ -159,10 +159,10 @@ admin_head($isNew ? 'Nuevo producto' : 'Editar producto'); ?>
   <label class="drop">Agregar fotos<input type="file" name="imgs[]" accept="image/jpeg,image/png,image/webp" multiple>
     <small>JPG, PNG o WebP de hasta 8 MB. Se achican y optimizan solas. La primera es la portada.</small></label>
   <h2 style="margin-top:22px">Archivos que recibe el comprador</h2>
-  <?php if ($p['files']): ?><div class="imgs" style="display:block"><?php foreach ($p['files'] as $fl): ?>
+  <?php if ($p['files']): ?><div class="imgs" style="display:block"><?php $sueltas = array_filter($p['files'], fn($f) => !empty($f['g'])); foreach (array_merge(array_filter($p['files'], fn($f) => empty($f['g'])), $sueltas) as $n => $fl): if ($sueltas && $n === count($p['files']) - count($sueltas)): ?><details><summary style="cursor:pointer;margin:10px 0">🖼 <b><?= count($sueltas) ?> imágenes sueltas</b> (stickers, portadas)</summary><?php endif; ?>
     <p class="muted" style="margin:6px 0">📄 <b><?= h($fl['orig']) ?></b> · <?= h(file_kind($fl['orig'])) ?> · <?= h(human_size((int)($fl['size'] ?? 0))) ?>
       <label class="mini rm"><input type="checkbox" name="rm_files[<?= h($fl['stored']) ?>]" value="1"> Quitar</label></p>
-  <?php endforeach; ?></div><?php else: ?><p class="muted">Todavía no hay archivos subidos.</p><?php endif; ?>
+  <?php endforeach; if ($sueltas): ?></details><?php endif; ?></div><?php else: ?><p class="muted">Todavía no hay archivos subidos.</p><?php endif; ?>
   <label class="drop"><?= $p['files'] ? 'Agregar más archivos' : 'Subir archivos' ?> (PDF, ZIP, HTML, EPUB, XLSX, DOCX)<input type="file" name="dl[]" multiple>
     <small>Podés elegir varios a la vez (por ejemplo la agenda en HTML y el manual en PDF). Quedan en una carpeta privada: solo se entregan a quien paga. “Ningún archivo seleccionado” es normal: los ya subidos están en la lista de arriba.</small></label>
   <label>…o link de descarga (Drive, Dropbox, etc.)<input name="ext_url" type="url" value="<?= h($p['ext_url']) ?>" placeholder="https://..."><small>Úsalo si el archivo es muy pesado para subirlo. Se entrega solo después del pago. Si hay archivo subido, se usa el archivo.</small></label>

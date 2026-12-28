@@ -79,7 +79,12 @@ function ficha_uso(array $p): array {
     };
     $n = count($p['files']);
     $arch = $n ? ($n === 1 ? '1 archivo' : $n . ' archivos') . ': ' . implode(' + ', array_unique(array_map(fn($f) => file_kind((string)$f['orig']), $p['files']))) : '';
-    if ($p['type'] === 'kit') $arch = $n . ' archivos: ' . implode(', ', array_map(fn($f) => trim(preg_replace('/^.* - /u', '', pathinfo((string)$f['orig'], PATHINFO_FILENAME))), $p['files']));
+    if ($p['type'] === 'kit') {
+        $su = array_filter($p['files'], fn($f) => empty($f['g'])); $im = [];
+        foreach ($p['files'] as $f) if (!empty($f['g'])) { $g = mb_strtolower(explode(':', (string)$f['g'])[0]); $im[$g] = ($im[$g] ?? 0) + 1; }
+        $arch = count($su) . ($im ? ' PDF: ' : ' archivos: ') . implode(', ', array_map(fn($f) => trim(preg_replace('/^.* - /u', '', pathinfo((string)$f['orig'], PATHINFO_FILENAME))), $su));
+        if ($im) $arch .= '. Además, ' . implode(' y ', array_map(fn($g, $c) => $c . ' ' . $g, array_keys($im), $im)) . ' en imágenes sueltas. Cada archivo se descarga por separado, sin ZIP.';
+    }
     return ['Cómo se usa' => $como, 'Qué recibís' => $arch, 'Cuándo llega' => 'Al instante, y también a tu email.', 'Envío' => 'No hay. Es un archivo digital: no te llega nada a tu casa.'];
 }
 
