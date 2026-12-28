@@ -30,7 +30,7 @@ function relacion(array $p, array $o): int {
         elseif (in_array(implode('-', $t), ['ansiedad-bienestar', 'animo-ansiedad', 'animo-bienestar', 'dislexia-tdah', 'autismo-tdah', 'autismo-dislexia', 'bienestar-tdah', 'bienestar-juegos', 'juegos-memoria'], true)) $n = 9;
         else $n = 3;
         if ($n > 3) $n += de_chicos($p) === de_chicos($o) ? 4 : -6;
-        return $n + (($p['type'] === 'digital') !== ($o['type'] === 'digital') ? 5 : 0);   // agenda con cuaderno
+        return $n + (!in_array('juegos', $t, true) && ($p['type'] === 'digital') !== ($o['type'] === 'digital') ? 5 : 0);   // agenda con cuaderno
     }
     if ($a || $b) return ($p['type'] === 'digital' && $o['type'] === 'digital') ? 4 : 1;
     if (($p['type'] === 'excel') !== ($o['type'] === 'excel')) return 3;
