@@ -14,7 +14,7 @@ $themes = themes();
 $totalPages = array_sum(array_map(fn($p) => (int)($p['pages'] ?? 0), $products));
 $heroImgs = [];
 foreach ($products as $p) foreach ($p['images'] as $im) $heroImgs[] = 'uploads/' . rawurlencode($im);
-$v = (string)@filemtime(__DIR__ . '/assets/js/site.js');
+$v = (string)max((int)@filemtime(__DIR__ . '/assets/js/site.js'), (int)@filemtime(__DIR__ . '/assets/css/site.css'));
 $apps = showcase_load('apps', true); $landings = showcase_load('landings', true); $micro = showcase_load('micro', true); $soon = showcase_load('soon', true);
 /* imágenes del inicio: una de cada producto primero (no falta ninguno), después segundas fotos hasta el tope */
 $pick = function (array $items, int $cap): array {
