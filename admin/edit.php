@@ -138,7 +138,7 @@ admin_head($isNew ? 'Nuevo producto' : 'Editar producto'); ?>
   </div>
   <div class="two">
     <label>Dónde va<select name="seccion"><option value="agendas">Agendas</option><option value="mente-clara"<?= ($p['seccion'] ?? '') === 'mente-clara' ? ' selected' : '' ?>>Mente Clara (los imprimibles van en Cuadernos, las digitales en Agendas)</option></select><small>En Agendas, el Tipo decide el grupo: Digital = teléfono y tablet, Imprimible y digital = interactivas, Imprimible = para imprimir, Kit = kits. Los Excel van siempre en su pestaña.</small></label>
-    <label>Tema (solo Mente Clara)<select name="tema"><option value="">Sin tema</option><?php foreach (temas() as $k => $v): ?><option value="<?= h($k) ?>"<?= ($p['tema'] ?? '') === $k ? ' selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?></select></label>
+    <label>Tema (solo cuadernos)<select name="tema"><option value="">Sin tema</option><?php foreach (temas() as $k => $v): ?><option value="<?= h($k) ?>"<?= ($p['tema'] ?? '') === $k ? ' selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?></select></label>
   </div>
   <label>Etiquetas (hasta 4, separadas por coma)<input name="meta" value="<?= h(implode(', ', $p['meta'])) ?>" placeholder="387 páginas, A4, 365 días fechados"></label>
   <label>Qué incluye (una por línea, hasta 5)<textarea name="feats" rows="4" placeholder="Metas y 12 meses&#10;Planificador semanal&#10;Hábitos y finanzas"><?= h(implode("\n", $p['feats'])) ?></textarea></label>

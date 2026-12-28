@@ -82,15 +82,15 @@
  {
   "k": "cuadernos",
   "t": "Cuadernos para imprimir",
-  "s": "Juegos y ejercicios de Mente Clara",
-  "si": "Te convienen si buscás actividades para la memoria, la atención, la lectura, la ansiedad o el ánimo.",
+  "s": "Juegos, desafíos y ejercicios",
+  "si": "Te convienen si buscás juegos para un rato libre, o actividades para la memoria, la atención, la lectura, la ansiedad o el ánimo.",
   "p": [
    "Elegís el tema y descargás el PDF.",
    "Imprimís el cuaderno completo o solo las hojas de esa semana.",
    "Lo completás a mano, a solas o en familia."
   ],
-  "o": "Te llega el archivo, no el cuaderno impreso. Es material de apoyo y no reemplaza a un profesional de la salud.",
-  "pr": "12 cuadernos, ordenados por tema",
+  "o": "Te llega el archivo, no el cuaderno impreso. Los de Mente Clara son de apoyo y no reemplazan a un profesional de la salud.",
+  "pr": "13 cuadernos, ordenados por tema",
   "sec": "mente-clara",
   "sub": "",
   "b": "Ver los cuadernos"

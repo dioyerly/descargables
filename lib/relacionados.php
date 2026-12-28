@@ -27,7 +27,7 @@ function relacion(array $p, array $o): int {
     if ($a && $b) {
         $t = [(string)$p['tema'], (string)$o['tema']]; sort($t);
         if ($t[0] === $t[1]) $n = 20;
-        elseif (in_array(implode('-', $t), ['ansiedad-bienestar', 'animo-ansiedad', 'animo-bienestar', 'dislexia-tdah', 'autismo-tdah', 'autismo-dislexia', 'bienestar-tdah'], true)) $n = 9;
+        elseif (in_array(implode('-', $t), ['ansiedad-bienestar', 'animo-ansiedad', 'animo-bienestar', 'dislexia-tdah', 'autismo-tdah', 'autismo-dislexia', 'bienestar-tdah', 'bienestar-juegos', 'juegos-memoria'], true)) $n = 9;
         else $n = 3;
         if ($n > 3) $n += de_chicos($p) === de_chicos($o) ? 4 : -6;
         return $n + (($p['type'] === 'digital') !== ($o['type'] === 'digital') ? 5 : 0);   // agenda con cuaderno

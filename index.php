@@ -90,7 +90,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
     </div>
   </div>
   <nav class="uni-ind" aria-label="Qué vas a encontrar"><?php
-    foreach ([['agendas', 'Agendas', 'Digitales, interactivas y para imprimir'], ['mente-clara', 'Cuadernos', 'Memoria, TDAH, dislexia, autismo, ansiedad y más'], ['apps', 'Apps web', 'Para ordenar tu negocio'], ['landings', 'Landings', 'Tu negocio en una página'], ['micro', 'Micro apps', 'Una herramienta, una tarea'], ['excels', 'Planner/Excel', 'Planillas gratis y de pago']] as [$k, $n, $t])
+    foreach ([['agendas', 'Agendas', 'Digitales, interactivas y para imprimir'], ['mente-clara', 'Cuadernos', 'Juegos, memoria, TDAH, dislexia, autismo, ansiedad y más'], ['apps', 'Apps web', 'Para ordenar tu negocio'], ['landings', 'Landings', 'Tu negocio en una página'], ['micro', 'Micro apps', 'Una herramienta, una tarea'], ['excels', 'Planner/Excel', 'Planillas gratis y de pago']] as [$k, $n, $t])
       echo '<a href="' . h(seccion_url($k)) . '" data-sec="' . $k . '"><b>' . h($n) . '</b><span>' . h($t) . '</span></a>'; ?></nav>
 </section>
 
@@ -105,7 +105,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
 </section>
 
 <section id="mente-clara" class="panel cat mc" aria-label="Cuadernos"<?= $act === 'mente-clara' ? '' : ' hidden' ?>>
-  <div class="sechead pad"><h2>Cuadernos para imprimir</h2><p>Juegos y ejercicios para hacer en casa, solos o en familia. Son de Mente Clara, nuestra línea de apoyo para la memoria, la atención y el bienestar, y no reemplazan a un profesional de la salud.</p><?php if ($of): ?><p class="pnota"><b>Oferta de las fiestas:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
+  <div class="sechead pad"><h2>Cuadernos para imprimir</h2><p>Juegos y ejercicios para hacer en casa, solos o en familia. Los de memoria, atención y bienestar son de Mente Clara, nuestra línea de apoyo, y no reemplazan a un profesional de la salud.</p><?php if ($of): ?><p class="pnota"><b>Oferta de las fiestas:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
   <p class="sinenv"><b>Todo es digital.</b> No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís. <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
   <?php $chips('mente-clara', temas()); ?></div>
   <div class="pad"><div class="grupo suelto" data-grupo="mc-cuadernos"><div class="tjs"><?php foreach ($mente as $p) tarjeta($p); ?></div></div>

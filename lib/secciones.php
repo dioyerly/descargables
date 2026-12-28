@@ -23,7 +23,7 @@ function secciones_ready(): bool {
 function secciones(): array {
     return [
         'agendas' => ['agendas', 'Agendas', 'Agendas e imprimibles', 'Agendas para el teléfono o la tablet, interactivas y para imprimir. Mirá las páginas por dentro.'],
-        'mente-clara' => ['cuadernos', 'Cuadernos', 'Cuadernos para imprimir', 'Cuadernos de Mente Clara para imprimir en casa: memoria, TDAH, dislexia, autismo, ansiedad, ánimo y bienestar.'],
+        'mente-clara' => ['cuadernos', 'Cuadernos', 'Cuadernos para imprimir', 'Cuadernos para imprimir en casa: juegos y desafíos, memoria, TDAH, dislexia, autismo, ansiedad, ánimo y bienestar.'],
         'apps' => ['apps-web', 'Apps web', 'Apps web', 'Apps que resuelven tu día a día. Probá las demos desde el celular o la computadora.'],
         'landings' => ['landings', 'Landings', 'Landings a medida', 'Páginas de una sola pantalla para vender o presentar tu negocio. Mirá ejemplos funcionando.'],
         'micro' => ['micro-apps', 'Micro apps', 'Micro apps a medida', 'Calculadoras, paneles y formularios hechos para una tarea puntual de tu negocio.'],
@@ -41,11 +41,11 @@ function usos(): array {
     ];
 }
 function temas(): array {
-    return ['memoria' => 'Memoria', 'tdah' => 'TDAH', 'dislexia' => 'Dislexia', 'autismo' => 'Autismo', 'ansiedad' => 'Ansiedad', 'animo' => 'Depresión', 'bienestar' => 'Bienestar emocional'];
+    return ['juegos' => 'Juegos y desafíos', 'memoria' => 'Memoria', 'tdah' => 'TDAH', 'dislexia' => 'Dislexia', 'autismo' => 'Autismo', 'ansiedad' => 'Ansiedad', 'animo' => 'Depresión', 'bienestar' => 'Bienestar emocional'];
 }
 /** Para quién es cada uno (segunda línea de la franja). Si falta, se muestra solo el tema. */
 function para_quien(string $slug): string {
-    return ['todo-memoria' => 'Personas mayores', 'agenda-todo-memoria-2027' => 'Personas mayores', 'esta-tarde-juntos' => 'Alzheimer o demencia inicial', 'un-paso-a-la-vez' => 'Adultos',
+    return ['hotel-medianoche' => 'Adolescentes y adultos', 'todo-memoria' => 'Personas mayores', 'agenda-todo-memoria-2027' => 'Personas mayores', 'esta-tarde-juntos' => 'Alzheimer o demencia inicial', 'un-paso-a-la-vez' => 'Adultos',
         'agenda-que-hago-ahora' => 'Adultos', 'mision-foco' => 'Niños de 6 a 10 años', 'leer-sin-apuro' => 'Niños de 7 a 10 años', 'rutinas-visuales' => 'Niños de 3 a 7 años', 'nuestro-plan-en-familia' => 'Familias con hijos de 6 a 16 años',
         'baja-la-marea' => 'Adultos', 'refugio-de-bolsillo' => 'Ataques de pánico, adultos', 'a-tu-lado' => 'Para días de ánimo bajo', 'repite-y-suelta' => 'Para bajar el estrés', 'mantras-con-sentido' => 'Mantras para colorear, adultos', 'agenda-con-calma-2027' => 'Adultos', 'agenda-nos-entendemos' => 'Familias con niños de 3 a 10 años'][$slug] ?? '';
 }
