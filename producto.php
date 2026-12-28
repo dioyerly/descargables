@@ -28,7 +28,7 @@ $typeLbl = types()[$p['type']] ?? '';
 <?php require __DIR__ . "/lib/tiktok.php"; ?></head>
 <body class="det" style="<?= h(theme_style((string)$p['theme'])) ?>" data-page="detalle" data-base="<?= h($B) ?>" data-title="<?= h($plain) ?>" data-pid="<?= h((string)$p['id']) ?>" data-price="<?= h((string)(float)$p['price']) ?>">
 <header class="pad solid" id="hdr"><a class="logo" href="<?= h($B) ?>/"><img class="mark" src="<?= h($B) ?>/assets/img/logo-emblema.png" alt="" width="34" height="34">EstrategIA<small>Descargables</small></a>
-<nav class="nav"><a class="volver" href="<?= h(seccion_url(es_mc($p) ? 'mente-clara' : ($p['type'] === 'excel' ? 'excels' : 'agendas'))) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><?= es_mc($p) ? 'Mente Clara' : ($p['type'] === 'excel' ? 'Excels' : 'Agendas') ?></a><a class="btn" href="#comprar">Comprar</a></nav></header>
+<nav class="nav"><a class="volver" href="<?= h(seccion_url(!en_agendas($p) ? 'mente-clara' : ($p['type'] === 'excel' ? 'excels' : 'agendas'))) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><?= !en_agendas($p) ? 'Cuadernos' : ($p['type'] === 'excel' ? 'Excels' : 'Agendas') ?></a><a class="btn" href="#comprar">Comprar</a></nav></header>
 
 <main class="dwrap">
   <section class="gal<?= count($imgs) > 1 ? '' : ' una' ?>" aria-label="Fotos del producto">

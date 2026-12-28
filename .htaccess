@@ -18,8 +18,11 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^producto/([a-z0-9-]+)/?$ producto.php?s=$1 [L,QSA]
-  # Un link por sección, para compartir: /agendas, /agendas/imprimir, /mente-clara/memoria
-  RewriteRule ^(apps-web|landings|agendas|mente-clara|micro-apps|excels|proximamente)(?:/([a-z]+))?/?$ index.php?ver=$1&sub=$2 [L,QSA]
+  # Los links viejos de Mente Clara siguen andando
+  RewriteRule ^mente-clara/?$ /cuadernos [R=301,L]
+  RewriteRule ^mente-clara/([a-z]+)/?$ /cuadernos/$1 [R=301,L]
+  # Un link por sección, para compartir: /agendas, /agendas/imprimir, /cuadernos/memoria
+  RewriteRule ^(apps-web|landings|agendas|cuadernos|micro-apps|excels|proximamente)(?:/([a-z-]+))?/?$ index.php?ver=$1&sub=$2 [L,QSA]
 </IfModule>
 # Nunca mostrar la configuración
 <FilesMatch "^config(\.example)?\.php$">

@@ -43,7 +43,7 @@ $$('[data-app]').forEach(ap=>{const fr=ap.querySelector('.vfr'),vp=ap.querySelec
   new IntersectionObserver(en=>{if(en[0].isIntersecting)load()},{rootMargin:'400px'}).observe(ap);
   new MutationObserver(load).observe(ap.closest('.panel'),{attributes:true,attributeFilter:['hidden']});
   $$('.vdev button',ap).forEach(b=>b.addEventListener('click',()=>{$$('.vdev button',ap).forEach(x=>x.classList.toggle('on',x===b));vp.classList.toggle('mob',b.dataset.dev==='m')}))});
-/* secciones: cada una tiene su link (/agendas, /mente-clara/memoria…). Al cambiar, cambia la dirección y se puede copiar */
+/* secciones: cada una tiene su link (/agendas, /cuadernos/memoria…). Al cambiar, cambia la dirección y se puede copiar */
 const tabsEl=$('tabs'),tl=$$('a[data-sec]',tabsEl),IDS=tl.map(a=>a.dataset.sec),URLS={},ALIAS={gratis:'excels'},TIT0=document.title;
 tl.forEach(a=>URLS[a.dataset.sec]=a.getAttribute('href'));
 let cur=(tl.find(a=>a.classList.contains('on'))||{dataset:{sec:'apps'}}).dataset.sec;

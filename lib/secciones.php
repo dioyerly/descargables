@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Secciones de la tienda: cada una tiene su propio link (/agendas, /mente-clara/memoria…) para compartir.
+// Secciones de la tienda: cada una tiene su propio link (/agendas, /cuadernos/memoria…) para compartir.
 
 /** Crea las columnas «seccion» y «tema» si faltan (solo agrega) y ubica una vez los productos de Mente Clara. */
 function secciones_ready(): bool {
@@ -25,7 +25,7 @@ function secciones(): array {
         'apps' => ['apps-web', 'Apps web', 'Apps web', 'Apps que resuelven tu día a día. Probá las demos desde el celular o la computadora.'],
         'landings' => ['landings', 'Landings', 'Landings a medida', 'Páginas de una sola pantalla para vender o presentar tu negocio. Mirá ejemplos funcionando.'],
         'agendas' => ['agendas', 'Agendas', 'Agendas e imprimibles', 'Agendas para el teléfono o la tablet, interactivas y para imprimir. Mirá las páginas por dentro.'],
-        'mente-clara' => ['mente-clara', 'Mente Clara', 'Mente Clara: cuadernos y agendas', 'Cuadernos para imprimir y agendas digitales sobre memoria, TDAH, dislexia, autismo, ansiedad, ánimo y bienestar.'],
+        'mente-clara' => ['cuadernos', 'Cuadernos', 'Cuadernos para imprimir', 'Cuadernos de Mente Clara para imprimir en casa: memoria, TDAH, dislexia, autismo, ansiedad, ánimo y bienestar.'],
         'micro' => ['micro-apps', 'Micro apps', 'Micro apps a medida', 'Calculadoras, paneles y formularios hechos para una tarea puntual de tu negocio.'],
         'excels' => ['excels', 'Planner/Excel', 'Planners y Excels', 'Planillas y planners listos para usar, gratis y de pago.'],
         'proximamente' => ['proximamente', 'Próximamente', 'Próximamente', 'Lo que estamos preparando. Dejá tu mail y te avisamos.'],
@@ -36,19 +36,22 @@ function usos(): array {
         'telefono' => ['Teléfono y tablet', 'Para el teléfono o la tablet', 'Un PDF con botones. Lo abrís en una app de notas y escribís con el lápiz, el dedo o el teclado.'],
         'interactivas' => ['Interactivas', 'Interactivas, en el navegador', 'Se abren en el navegador y se completan ahí. También podés imprimir las hojas que quieras.'],
         'imprimir' => ['Para imprimir', 'Para imprimir', 'Imprimís en casa las hojas que necesites, las veces que quieras.'],
+        'mente-clara' => ['Memoria y bienestar', 'Agendas de Mente Clara', 'Mente Clara es nuestra línea de apoyo para la memoria, la ansiedad y el bienestar. Son agendas en PDF para el teléfono o la tablet, y no reemplazan a un profesional de la salud.'],
     ];
 }
 function temas(): array {
     return ['memoria' => 'Memoria', 'tdah' => 'TDAH', 'dislexia' => 'Dislexia', 'autismo' => 'Autismo', 'ansiedad' => 'Ansiedad', 'animo' => 'Ánimo', 'bienestar' => 'Bienestar'];
 }
-function uso_de(array $p): string { return ['digital' => 'telefono', 'both' => 'interactivas'][$p['type'] ?? ''] ?? 'imprimir'; }
+/** Las agendas de Mente Clara van en Agendas, en su propio grupo; sus cuadernos van en Cuadernos. */
+function uso_de(array $p): string { return en_agendas($p) && es_mc($p) ? 'mente-clara' : ['digital' => 'telefono', 'both' => 'interactivas'][$p['type'] ?? ''] ?? 'imprimir'; }
 function es_mc(array $p): bool { return ($p['seccion'] ?? '') === 'mente-clara'; }
+function en_agendas(array $p): bool { return !es_mc($p) || ($p['type'] ?? '') === 'digital'; }
 function seccion_url(string $k, string $sub = ''): string { return base_path() . '/' . (secciones()[$k][0] ?? 'agendas') . ($sub !== '' ? '/' . $sub : ''); }
 
 /** Cómo se usa, en una etiqueta corta */
 function uso_label(array $p): string {
     if (es_mc($p)) return $p['type'] === 'digital' ? 'Teléfono y tablet' : ($p['type'] === 'both' ? 'Pantalla o impreso' : 'Para imprimir');
-    return ['telefono' => 'Teléfono y tablet', 'interactivas' => 'Navegador o impresa', 'imprimir' => 'Para imprimir'][uso_de($p)];
+    return ['telefono' => 'Teléfono y tablet', 'interactivas' => 'Navegador o impresa', 'imprimir' => 'Para imprimir'][uso_de($p)] ?? 'Teléfono y tablet';
 }
 /** Datos claros para la ficha: cómo se usa y qué archivos llegan */
 function ficha_uso(array $p): array {
@@ -79,7 +82,9 @@ function tarjeta(array $p): void {
   <div class="tj-t"><span class="uso"><?= h(uso_label($p)) ?></span>
     <h4><a href="<?= h($det) ?>"<?= $tg ?>><?= title_html((string)$p['title']) ?></a></h4>
     <p><?= h((string)$p['desc']) ?></p>
-    <?php if ($p['price'] > 0): ?><div class="pprice"><?= price_html($p) ?></div><?php endif; ?></div>
+    <?php if ($f = array_slice(array_filter((array)($p['feats'] ?? [])), 0, 3)): ?><ul class="tj-i"><?php foreach ($f as $x): ?><li><?= h((string)$x) ?></li><?php endforeach; ?></ul><?php endif; ?>
+    <div class="tj-c"><?php if ($p['price'] > 0): ?><div class="pprice"><?= price_html($p) ?></div><?php endif; ?>
+    <a class="btn ver" href="<?= h($det) ?>"<?= $tg ?> aria-label="Ver detalle de <?= h($plain) ?>">Ver detalle</a></div></div>
 </article>
 <?php }
 

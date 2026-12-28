@@ -27,24 +27,25 @@ $pick = function (array $items, int $cap): array {
 };
 $heroSets = ['agendas' => $pick($products, max(8, count($products))), 'apps' => $pick($apps, max(6, count($apps))), 'landings' => $pick($landings, max(3, count($landings))), 'micro' => $pick($micro, max(3, count($micro)))];
 /* inicio: portadas que orbitan el núcleo (una por producto, primero agendas, después apps, landings y micro apps) */
+$agendas = array_values(array_filter($products, 'en_agendas')); $mente = array_values(array_filter($products, fn($p) => !en_agendas($p)));
 $uniCards = [];
 $uniAdd = function (array $items, string $k, string $l, int $max) use (&$uniCards): void {
     $n = 0; foreach ($items as $it) { if ($n >= $max || count($uniCards) >= 10) break; $im = $it['images'][0] ?? null; if (!$im) continue;
         $uniCards[] = ['u' => 'uploads/' . rawurlencode($im), 't' => trim(str_replace('*', '', (string)($it['title'] ?? ''))), 'k' => $k, 'l' => $l]; $n++; }
 };
-$uniAdd($agendas ?? $products, 'agenda', 'Agenda', 6); $uniAdd($apps, 'app', 'App web', 2); $uniAdd($landings, 'landing', 'Landing', 1); $uniAdd($micro, 'micro', 'Micro app', 1);
+$uniAdd($agendas, 'agenda', 'Agenda', 4); $uniAdd($mente, 'cuaderno', 'Cuaderno', 2); $uniAdd($apps, 'app', 'App web', 2); $uniAdd($landings, 'landing', 'Landing', 1); $uniAdd($micro, 'micro', 'Micro app', 1);
 $wa = 'https://wa.me/5491126425994';
 $waMsg = fn(string $t) => $wa . '?text=' . rawurlencode($t);
-// Sección pedida en el link (/agendas, /mente-clara/memoria…)
+// Sección pedida en el link (/agendas, /cuadernos/memoria…)
 $SEC = secciones(); $ver = ''; foreach ($SEC as $k => $x) if ($x[0] === (string)($_GET['ver'] ?? '')) $ver = $k;
 $act = $ver ?: 'apps'; $sub = (string)($_GET['sub'] ?? '');
 $subs = ['agendas' => array_map(fn($u) => $u[0], usos()), 'mente-clara' => temas()];
 if (!isset($subs[$act][$sub])) $sub = '';
-$agendas = array_values(array_filter($products, fn($p) => !es_mc($p))); $mente = array_values(array_filter($products, 'es_mc'));
+
 $shTit = 'EstrategIA · Productos digitales'; $shDesc = 'Agendas e imprimibles, apps web, landings y micro apps a medida.'; $shImg = $heroImgs[0] ?? '';
 if ($ver) {
     $shTit = $SEC[$ver][2] . ($sub ? ': ' . $subs[$act][$sub] : '') . ' · EstrategIA'; $shDesc = $SEC[$ver][3];
-    $de = array_values(array_filter($ver === 'mente-clara' ? $mente : ($ver === 'agendas' ? $agendas : []), fn($p) => $sub === '' || $sub === $p['tema'] || (!es_mc($p) && $sub === uso_de($p))));
+    $de = array_values(array_filter($ver === 'mente-clara' ? $mente : ($ver === 'agendas' ? $agendas : []), fn($p) => $sub === '' || $sub === ($ver === 'agendas' ? uso_de($p) : $p['tema'])));
     if ($de) $shImg = 'uploads/' . rawurlencode($de[0]['images'][0]);
 }
 $tabs = function () use ($SEC, $act) { foreach ($SEC as $k => $x) echo '<a href="' . h(seccion_url($k)) . '" data-sec="' . h($k) . '"' . ($k === $act ? ' class="on" aria-current="page"' : '') . '>' . h($x[1]) . '</a>'; };
@@ -77,10 +78,9 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
 <section id="desk" class="uni pad" aria-label="Presentación">
   <div class="uni-in">
     <div class="uni-txt">
-      <h1>Productos <span class="nw">digitales que</span> <span class="rot serif" id="rot" aria-live="polite"><b class="on">organizan.</b><b>solucionan.</b><b>venden.</b></span></h1>
-      <p>Agendas e imprimibles, apps web, landings y micro apps a medida. Todo listo para usar, mostrar y vender.</p>
-      <div class="row"><a class="btn" href="#agendas">Ver los productos</a><a class="btn o" href="<?= h($waMsg('Hola! Quiero pedir algo a medida.')) ?>" target="_blank" rel="noopener">Pedí lo tuyo</a></div>
-      <nav class="uni-cats" aria-label="Categorías"><a href="#agendas"><i style="--c:#6a4fc4"></i>Agendas e imprimibles</a><a href="#apps"><i style="--c:#2f8f83"></i>Apps web</a><a href="#landings"><i style="--c:#e0714f"></i>Landings</a><a href="#micro"><i style="--c:#c9962b"></i>Micro apps</a></nav>
+      <h1>Productos digitales para tu vida y tu negocio</h1>
+      <p>Agendas y cuadernos que descargás al instante. Apps, landings y micro apps hechas a medida.</p>
+      <div class="row"><a class="btn" href="#agendas"><?= ($of = promo()) ? 'Ver agendas a ' . h(format_price($of['precio'])) : 'Ver las agendas' ?></a><a class="btn o" href="<?= h($waMsg('Hola! Quiero pedir algo a medida.')) ?>" target="_blank" rel="noopener">Pedir algo a medida</a></div>
     </div>
     <div class="uni-stage" id="uni" data-cards="<?= h(json_encode($uniCards, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>" aria-label="El universo de EstrategIA: los productos orbitan alrededor del núcleo">
       <canvas class="uni-back"></canvas>
@@ -88,22 +88,25 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
       <canvas class="uni-front"></canvas>
     </div>
   </div>
+  <nav class="uni-ind" aria-label="Qué vas a encontrar"><?php
+    foreach ([['agendas', 'Agendas', 'Digitales, interactivas y para imprimir'], ['mente-clara', 'Cuadernos', 'Memoria, atención, calma y ánimo'], ['apps', 'Apps web', 'Para ordenar tu negocio'], ['landings', 'Landings', 'Tu negocio en una página'], ['micro', 'Micro apps', 'Una herramienta, una tarea'], ['excels', 'Planner/Excel', 'Planillas gratis y de pago']] as [$k, $n, $t])
+      echo '<a href="' . h(seccion_url($k)) . '" data-sec="' . $k . '"><b>' . h($n) . '</b><span>' . h($t) . '</span></a>'; ?></nav>
 </section>
 
 <div id="panels">
 
 <section id="agendas" class="panel cat" aria-label="Agendas e imprimibles"<?= $act === 'agendas' ? '' : ' hidden' ?>>
-  <div class="sechead pad"><div class="k">Agendas e imprimibles</div><h2>Papel bonito, <span class="serif">listo para usar.</span></h2><p>Elegí según cómo la vas a usar: en el teléfono o la tablet, en el navegador o en papel.</p><?php if ($of = promo()): ?><p class="pnota"><b>Fin de año:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
+  <div class="sechead pad"><h2>Agendas e imprimibles</h2><p>Elegí según cómo la vas a usar: en el teléfono o la tablet, en el navegador o en papel. La comprás y la descargás en el momento.</p><?php if ($of = promo()): ?><p class="pnota"><b>Oferta de las fiestas:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
   <?php $chips('agendas', $subs['agendas']); ?></div>
   <div class="pad"><?php if (!$agendas): ?><p class="empty">Pronto vas a encontrar acá nuestros descargables.</p><?php endif; ?>
   <?php foreach (usos() as $k => $u) grupo($k, $u[1], $u[2], array_filter($agendas, fn($p) => uso_de($p) === $k)); ?></div>
 </section>
 
-<section id="mente-clara" class="panel cat mc" aria-label="Mente Clara"<?= $act === 'mente-clara' ? '' : ' hidden' ?>>
-  <div class="sechead pad"><div class="k">Mente Clara · Salud y bienestar</div><h2>Cuadernos que <span class="serif">acompañan.</span></h2><p>Juegos, ejercicios y agendas para cada momento, solos o en familia. Es material de apoyo y no reemplaza a un profesional de la salud.</p><?php if ($of): ?><p class="pnota"><b>Fin de año:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
+<section id="mente-clara" class="panel cat mc" aria-label="Cuadernos"<?= $act === 'mente-clara' ? '' : ' hidden' ?>>
+  <div class="sechead pad"><h2>Cuadernos para imprimir</h2><p>Juegos y ejercicios para hacer en casa, solos o en familia. Son de Mente Clara, nuestra línea de apoyo para la memoria, la atención y el bienestar, y no reemplazan a un profesional de la salud.</p><?php if ($of): ?><p class="pnota"><b>Oferta de las fiestas:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
   <?php $chips('mente-clara', temas()); ?></div>
-  <div class="pad"><?php grupo('mc-cuadernos', 'Cuadernos para imprimir', 'Un PDF que imprimís en casa, completo o solo las hojas que quieras.', array_filter($mente, fn($p) => $p['type'] !== 'digital'));
-  grupo('mc-agendas', 'Agendas para el teléfono o la tablet', 'Un PDF con botones. Lo abrís en una app de notas y escribís con el dedo o el teclado.', array_filter($mente, fn($p) => $p['type'] === 'digital')); ?></div>
+  <div class="pad"><div class="grupo suelto" data-grupo="mc-cuadernos"><div class="tjs"><?php foreach ($mente as $p) tarjeta($p); ?></div></div>
+  <p class="cruce">¿Buscás una agenda de Mente Clara? <a href="<?= h(seccion_url('agendas', 'mente-clara')) ?>">Están en Agendas</a></p></div>
 </section>
 
 <?php
@@ -151,13 +154,13 @@ $askSoon = fn($x) => ['#', ''];
 $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó la landing "' . $l['title'] . '". Quiero una para mi negocio.'), 'Quiero una igual'];
 ?>
 <section id="apps" class="panel apps" aria-label="Apps web"<?= $act === 'apps' ? '' : ' hidden' ?>>
-  <div class="sechead pad"><div class="k">Apps web</div><h2>Apps que <span class="serif">resuelven</span> tu día a día.</h2><p>Sistemas web hechos para que un negocio se ordene: gestión, stock, turnos, cuentas. Probá la demo, se usa desde cualquier dispositivo.</p></div>
+  <div class="sechead pad"><h2>Apps web para tu día a día</h2><p>Sistemas web hechos para que un negocio se ordene: gestión, stock, turnos, cuentas. Probá la demo, se usa desde cualquier dispositivo.</p></div>
   <?php if (!$apps): ?><div class="soon pad"><b>Muy pronto</b><span>Acá vas a poder probar las demos de las apps web.</span></div><?php endif; ?>
   <?php foreach ($apps as $n => $a) app_band($a, $n, 'apps', $askApp); ?>
 </section>
 
 <section id="landings" class="panel lands apps"<?= $act === 'landings' ? '' : ' hidden' ?> aria-label="Landings a medida">
-  <div class="sechead pad"><div class="k">Landings a medida</div><h2>Landings que <span class="serif">convierten.</span></h2><p>Páginas de una sola pantalla pensadas para vender o presentar tu negocio. Mirá cómo quedan funcionando.</p></div>
+  <div class="sechead pad"><h2>Landings a medida</h2><p>Páginas de una sola pantalla pensadas para vender o presentar tu negocio. Mirá cómo quedan funcionando.</p></div>
   <?php if (!$landings): ?><div class="soon pad"><b>Muy pronto</b><span>Acá vas a ver ejemplos de landings funcionando.</span></div><?php endif; ?>
   <?php foreach ($landings as $n => $l) app_band($l, $n, 'landings', $askLand); ?>
   <div class="incl-wrap pad">
@@ -183,13 +186,14 @@ $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó l
 </section>
 
 <section id="micro" class="panel micro apps"<?= $act === 'micro' ? '' : ' hidden' ?> aria-label="Micro apps a medida">
-  <div class="sechead pad"><div class="k">Micro apps a medida</div><h2>Herramientas chicas, <span class="serif">hechas para vos.</span></h2><p>Calculadoras, paneles, formularios y utilidades pensadas para una tarea puntual de tu negocio. Mirá cómo funcionan.</p></div>
+  <div class="sechead pad"><h2>Micro apps a medida</h2><p>Calculadoras, paneles, formularios y utilidades pensadas para una tarea puntual de tu negocio. Mirá cómo funcionan.</p></div>
   <?php if (!$micro): ?><div class="soon pad"><b>Muy pronto</b><span>Acá vas a ver las micro apps que ya hicimos.</span></div><?php endif; ?>
   <?php foreach ($micro as $n => $m) app_band($m, $n, 'micro', $askMicro); ?>
 </section>
 
 <section id="excels" class="panel gratis-p apps"<?= $act === 'excels' ? '' : ' hidden' ?> aria-label="Excels">
-  <div class="sechead pad"><div class="k" style="color:var(--acc)">Excels</div><h2>Planillas <span class="serif">listas para usar.</span></h2><p>Excels gratis y de pago. Los gratis se descargan con un código de Instagram o TikTok y tu email (cada email, una sola vez por producto); los de pago los comprás y los descargás al instante.</p></div>
+  <div class="sechead pad"><h2>Planners y planillas de Excel</h2><p>Excels gratis y de pago. Los gratis se descargan con un código de Instagram o TikTok y tu email (cada email, una sola vez por producto); los de pago los comprás y los descargás al instante.</p>
+  <div class="pide"><b>¿No tenés código? Pedilo gratis:</b><?php redes_btn(); ?></div></div>
   <?php if (!$excelList): ?><div class="soon pad"><b>Muy pronto</b><span>Acá vas a encontrar nuestros Excels.</span></div><?php endif; ?>
   <?php foreach ($excelList as $n => $g):
     $plainT = strip_tags(str_replace('*', '', (string)$g['title']));
@@ -199,7 +203,7 @@ $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó l
 </section>
 
 <section id="proximamente" class="panel soonp apps"<?= $act === 'proximamente' ? '' : ' hidden' ?> aria-label="Próximamente">
-  <div class="sechead pad"><div class="k">Próximamente</div><h2>Lo que <span class="serif">se viene.</span></h2><p>Productos que todavía estamos terminando. Dejá tu mail y te avisamos apenas estén disponibles, una sola vez.</p></div>
+  <div class="sechead pad"><h2>Próximamente</h2><p>Productos que todavía estamos terminando. Dejá tu mail y te avisamos apenas estén disponibles, una sola vez.</p></div>
   <?php if (!$soon): ?><div class="soon pad"><b>Muy pronto</b><span>Acá vas a ver lo que estamos preparando.</span></div><?php endif; ?>
   <?php foreach ($soon as $n => $p) app_band($p, $n, 'soon', $askSoon); ?>
 </section>
@@ -207,23 +211,23 @@ $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó l
 
 </div>
 
-<section class="how top pad" id="como" aria-label="Cómo funciona">
-  <div class="wrap"><div class="k" style="color:var(--acc)">Cómo funciona</div><h2>De la pantalla <span class="serif">a tu escritorio.</span></h2>
-  <div class="steps">
-    <div class="st"><b>01</b><h3>Elegí</h3><p>Mirá los productos por dentro, probá las apps y las landings de ejemplo, y quedate con lo que va con vos.</p></div>
-    <div class="st"><b>02</b><h3>Descargá o pedí</h3><p>Las agendas las recibís al instante al comprar (PDF o HTML). Lo a medida lo charlamos por WhatsApp.</p></div>
-    <div class="st"><b>03</b><h3>Usalo a tu manera</h3><p>Imprimí, escribí en tu tablet o poné a trabajar tu app y tu landing. Es tuyo.</p></div>
-  </div></div>
+<section class="how pad" id="como" aria-label="Cómo funciona">
+  <h2>Cómo funciona</h2>
+  <ol class="steps">
+    <li><h3>Elegís</h3><p>Mirás las páginas por dentro y probás las demos de las apps y las landings.</p></li>
+    <li><h3>Comprás o pedís</h3><p>Pagás con Mercado Pago y descargás en el momento. Si es a medida, lo charlamos por WhatsApp.</p></li>
+    <li><h3>Lo usás a tu manera</h3><p>En el teléfono, en la computadora o impreso. El archivo queda para vos.</p></li>
+  </ol>
 </section>
 
-<section class="end top pad" aria-label="Contacto">
-  <div class="wrap"><div class="k" style="color:var(--acc)">¿Necesitás algo a medida?</div><h2>Lo pensamos <span class="serif">juntos.</span></h2>
-    <p>Landings, apps web y micro apps hechas para tu negocio. Contanos qué necesitás y te respondemos por WhatsApp.</p>
-    <div class="row"><a class="btn" href="https://www.instagram.com/estrategia.datos/" target="_blank" rel="noopener">Instagram @estrategia.datos</a><a class="btn o" href="https://wa.me/5491126425994" target="_blank" rel="noopener">Escribinos por WhatsApp</a></div>
-    <?php include __DIR__ . '/lib/footer.php'; ?></div>
+<section class="end pad" aria-label="Contacto">
+  <div><h2>¿Necesitás algo a medida?</h2><p>Hacemos landings, apps web y micro apps para tu negocio. Contanos qué necesitás y te respondemos.</p></div>
+  <div class="end-b"><a class="btn" href="<?= h($waMsg('Hola! Quiero pedir algo a medida.')) ?>" target="_blank" rel="noopener">Escribinos por WhatsApp</a><?php redes_btn('o'); ?></div>
 </section>
 </main>
-<?php if ($products) promo_bubble('#agendas', max(array_map(fn($p) => (int)($p['off'] ?? 0), $products))); ?>
+<?php include __DIR__ . '/lib/footer.php'; ?>
+<?php if ($products) promo_cartel(count(gratis_products()));
+if ($products) promo_bubble('#agendas', max(array_map(fn($p) => (int)($p['off'] ?? 0), $products))); ?>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Vista ampliada"><img id="lbi" alt=""><button class="x" id="lbx" aria-label="Cerrar">✕</button><button class="pv" id="lbp" aria-label="Anterior">‹</button><button class="nx" id="lbn" aria-label="Siguiente">›</button><div class="cap" id="lbc"></div></div>
 <script src="assets/js/site.js?v=<?= $v ?>" defer></script>

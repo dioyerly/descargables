@@ -44,7 +44,7 @@ function price_html(array $p): string {
 function promo_bubble(string $href, int $max = 0, int $uno = 0): void {
     $o = promo(); if (!$o) return;
     $pct = $uno > 0 ? '−' . $uno . ' %' : ($max > 0 ? 'hasta −' . $max . ' %' : ''); ?>
-<aside class="promo" id="promo" aria-label="Oferta de fin de año">
+<aside class="promo" id="promo" aria-label="Oferta de las fiestas">
   <a href="<?= h($href) ?>" data-trk="click:Burbuja fin de año">
     <svg class="mono" viewBox="0 0 120 78" aria-hidden="true">
       <path d="M52 40 C44 54 34 64 24 74 L38 71 L42 78 C52 66 58 54 61 42 Z" fill="#a3152f"/><path d="M68 40 C76 54 86 64 96 74 L82 71 L78 78 C68 66 62 54 59 42 Z" fill="#b81a36"/>
@@ -63,4 +63,32 @@ p.querySelector('button').addEventListener('click',function(e){e.stopPropagation
 /* en el teléfono: arriba mientras se ve el comienzo, para no tapar los botones; y se esconde cuando ya se ve la compra */
 function f(){p.classList.toggle('arriba',scrollY<innerHeight*.35)}addEventListener('scroll',f,{passive:true});f();
 var c=document.getElementById('comprar');if(c&&'IntersectionObserver' in window)new IntersectionObserver(function(e){p.classList.toggle('fuera',e[0].isIntersecting)}).observe(c)})();</script>
+<?php }
+
+/** Botones de Instagram y TikTok */
+function redes_btn(string $cls = ''): void { ?>
+<a class="btn <?= $cls ?>" href="https://ig.me/m/estrategia.datos" target="_blank" rel="noopener" data-trk="click:Instagram">Instagram</a><a class="btn <?= $cls ?>" href="https://www.tiktok.com/@estrategia.datos" target="_blank" rel="noopener" data-trk="click:TikTok">TikTok</a>
+<?php }
+
+/** Cartel de bienvenida: sale una vez por visita mientras dure la oferta (se apaga junto con ella). */
+function promo_cartel(int $gratis): void {
+    $o = promo(); if (!$o) return; ?>
+<dialog class="cartel" id="cartel" aria-labelledby="cartel-t">
+  <button type="button" class="ct-x" aria-label="Cerrar">×</button>
+  <div class="ct-o">
+    <svg class="ct-m" viewBox="0 0 120 78" aria-hidden="true"><path d="M52 40 C44 54 34 64 24 74 L38 71 L42 78 C52 66 58 54 61 42 Z" fill="#a3152f"/><path d="M68 40 C76 54 86 64 96 74 L82 71 L78 78 C68 66 62 54 59 42 Z" fill="#b81a36"/><path d="M58 34 C44 8 16 0 7 11 C-2 23 12 46 58 38 Z" fill="#d7263d"/><path d="M62 34 C76 8 104 0 113 11 C122 23 108 46 62 38 Z" fill="#d7263d"/><path d="M56 35 C44 18 26 12 18 17 C13 25 28 37 56 36 Z" fill="#8f1027"/><path d="M64 35 C76 18 94 12 102 17 C107 25 92 37 64 36 Z" fill="#8f1027"/><rect x="50" y="25" width="20" height="21" rx="8" fill="#e8384f"/></svg>
+    <p>Oferta de Navidad y fin de año</p>
+    <h2 id="cartel-t">Todas las agendas <span>a <?= h(format_price($o['precio'])) ?></span></h2>
+    <p>Hasta el <?= h($o['fecha']) ?>.</p>
+    <a class="btn" href="<?= h(seccion_url('agendas')) ?>" data-sec="agendas" data-trk="click:Cartel · Ver agendas">Ver las agendas</a>
+  </div>
+  <div class="ct-b">
+    <div><h3>Nuevo: cuadernos para imprimir</h3><p>Para la memoria, la atención, la ansiedad y el ánimo.</p><a class="lk" href="<?= h(seccion_url('mente-clara')) ?>" data-sec="mente-clara" data-trk="click:Cartel · Ver cuadernos">Ver los cuadernos</a></div>
+    <?php if ($gratis): ?><div><h3>¿Querés uno gratis?</h3><p>Hay <?= $gratis === 1 ? 'un producto gratis' : $gratis . ' productos gratis' ?> en <a href="<?= h(seccion_url('excels')) ?>" data-sec="excels" data-trk="click:Cartel · Planner/Excel">Planner/Excel</a>. Escribinos y te pasamos el código.</p><div class="ct-r"><?php redes_btn('o'); ?></div></div><?php endif; ?>
+  </div>
+</dialog>
+<script>(function(){var d=document.getElementById('cartel');if(!d||!d.showModal)return;try{if(sessionStorage.getItem('cartel_x'))return}catch(e){}
+d.querySelector('.ct-x').addEventListener('click',function(){d.close()});
+d.addEventListener('click',function(e){if(e.target===d||e.target.closest('[data-sec]'))d.close()});
+setTimeout(function(){if(d.open)return;d.showModal();try{sessionStorage.setItem('cartel_x','1')}catch(e){}},500)})();</script>
 <?php }

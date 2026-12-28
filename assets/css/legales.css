@@ -15,4 +15,4 @@
 .lg .note{font-size:13px!important;color:var(--mut)!important;background:var(--paper);padding:12px 14px;border-radius:12px}
 .lg .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .lg .row .btn{color:#fff!important;text-decoration:none}
-.legal .sfoot{max-width:860px;margin:30px auto 0}
+.legal .sfoot{margin-top:50px}

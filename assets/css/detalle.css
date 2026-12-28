@@ -56,12 +56,10 @@ body.solo{background:var(--paper)}
 .buy .soon{margin-top:14px}
 /* en el teléfono la lista «Qué incluye» quedaba escondida (se oculta solo en el catálogo) */
 .dinfo .feats{display:grid!important}
-body.det .sfoot,body.det .sfoot a{color:var(--fg2)}
 
 /* ===== Ficha nueva: foto grande, precio y compra arriba, texto largo plegado ===== */
-body.det .pad{--lado:max(22px,calc((100vw - 1280px)/2))}
 .nav .volver{display:inline-flex;align-items:center;gap:4px;font:600 15px var(--sans);color:var(--fg);min-height:44px}
-.dwrap{max-width:none;padding:100px max(22px,calc((100vw - 1280px)/2)) 60px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(28px,4vw,64px)}
+.dwrap{max-width:none;padding:100px var(--lado) 70px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(28px,4vw,64px)}
 .gal{top:88px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:18px;align-items:start}
 .gal.una{grid-template-columns:1fr}
 .gal .main{order:2;aspect-ratio:auto;overflow:visible;display:grid;place-items:center;border-radius:0}
