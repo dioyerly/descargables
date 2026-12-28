@@ -66,7 +66,7 @@ function ficha_uso(array $p): array {
     };
     $n = count($p['files']);
     $arch = $n ? ($n === 1 ? '1 archivo' : $n . ' archivos') . ': ' . implode(' + ', array_unique(array_map(fn($f) => file_kind((string)$f['orig']), $p['files']))) : '';
-    return ['Cómo se usa' => $como, 'Qué recibís' => $arch, 'Cuándo llega' => 'Al instante, y también a tu email.'];
+    return ['Cómo se usa' => $como, 'Qué recibís' => $arch, 'Cuándo llega' => 'Al instante, y también a tu email.', 'Envío' => 'No hay. Es un archivo digital: no te llega nada a tu casa.'];
 }
 
 /** Tarjeta de producto del catálogo */
@@ -83,7 +83,7 @@ function tarjeta(array $p): void {
     <h4><a href="<?= h($det) ?>"<?= $tg ?>><?= title_html((string)$p['title']) ?></a></h4>
     <p><?= h((string)$p['desc']) ?></p>
     <?php if ($f = array_slice(array_filter((array)($p['feats'] ?? [])), 0, 3)): ?><ul class="tj-i"><?php foreach ($f as $x): ?><li><?= h((string)$x) ?></li><?php endforeach; ?></ul><?php endif; ?>
-    <div class="tj-c"><?php if ($p['price'] > 0): ?><div class="pprice"><?= price_html($p) ?></div><?php endif; ?>
+    <div class="tj-c"><?php if ($p['price'] > 0): ?><div class="pprice"><?= price_html($p) ?></div><?php endif; ?><small class="nf">Digital, sin envío físico</small>
     <a class="btn ver" href="<?= h($det) ?>"<?= $tg ?> aria-label="Ver detalle de <?= h($plain) ?>">Ver detalle</a></div></div>
 </article>
 <?php }

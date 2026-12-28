@@ -78,12 +78,12 @@ function promo_cartel(int $gratis): void {
   <div class="ct-o">
     <svg class="ct-m" viewBox="0 0 120 78" aria-hidden="true"><path d="M52 40 C44 54 34 64 24 74 L38 71 L42 78 C52 66 58 54 61 42 Z" fill="#a3152f"/><path d="M68 40 C76 54 86 64 96 74 L82 71 L78 78 C68 66 62 54 59 42 Z" fill="#b81a36"/><path d="M58 34 C44 8 16 0 7 11 C-2 23 12 46 58 38 Z" fill="#d7263d"/><path d="M62 34 C76 8 104 0 113 11 C122 23 108 46 62 38 Z" fill="#d7263d"/><path d="M56 35 C44 18 26 12 18 17 C13 25 28 37 56 36 Z" fill="#8f1027"/><path d="M64 35 C76 18 94 12 102 17 C107 25 92 37 64 36 Z" fill="#8f1027"/><rect x="50" y="25" width="20" height="21" rx="8" fill="#e8384f"/></svg>
     <p>Oferta de Navidad y fin de año</p>
-    <h2 id="cartel-t">Todas las agendas <span>a <?= h(format_price($o['precio'])) ?></span></h2>
-    <p>Hasta el <?= h($o['fecha']) ?>.</p>
+    <h2 id="cartel-t">Todas las agendas y cuadernos <span>a <?= h(format_price($o['precio'])) ?></span></h2>
+    <p>Hasta el <?= h($o['fecha']) ?>. Son archivos digitales: no enviamos ningún producto físico.</p>
     <a class="btn" href="<?= h(seccion_url('agendas')) ?>" data-sec="agendas" data-trk="click:Cartel · Ver agendas">Ver las agendas</a>
   </div>
   <div class="ct-b">
-    <div><h3>Nuevo: cuadernos para imprimir</h3><p>Para la memoria, la atención, la ansiedad y el ánimo.</p><a class="lk" href="<?= h(seccion_url('mente-clara')) ?>" data-sec="mente-clara" data-trk="click:Cartel · Ver cuadernos">Ver los cuadernos</a></div>
+    <div><h3>Nuevo: cuadernos para imprimir</h3><p>También a <?= h(format_price($o['precio'])) ?>. Para la memoria, la atención, la ansiedad y el ánimo.</p><a class="lk" href="<?= h(seccion_url('mente-clara')) ?>" data-sec="mente-clara" data-trk="click:Cartel · Ver cuadernos">Ver los cuadernos</a></div>
     <?php if ($gratis): ?><div><h3>¿Querés uno gratis?</h3><p>Hay <?= $gratis === 1 ? 'un producto gratis' : $gratis . ' productos gratis' ?> en <a href="<?= h(seccion_url('excels')) ?>" data-sec="excels" data-trk="click:Cartel · Planner/Excel">Planner/Excel</a>. Escribinos y te pasamos el código.</p><div class="ct-r"><?php redes_btn('o'); ?></div></div><?php endif; ?>
   </div>
 </dialog>

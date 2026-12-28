@@ -60,7 +60,7 @@ function activate(id,jump,sub){if(!IDS.includes(id))id='agendas';cur=id;IDS.forE
 function link(id,sub){const u=URLS[id]+(sub?'/'+sub:'');if(location.pathname!==u)try{history.pushState({s:id,f:sub||''},'',u)}catch(e){}
   document.title=(tl.find(a=>a.dataset.sec===id)||{textContent:''}).textContent+' · EstrategIA'}
 document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
-  if(a.dataset.sec){e.preventDefault();activate(a.dataset.sec,true);link(a.dataset.sec);return}
+  if(a.dataset.sec){e.preventDefault();activate(a.dataset.sec,true,a.dataset.f);link(a.dataset.sec,a.dataset.f);return}
   if('sub' in a.dataset){e.preventDefault();filtrar(cur,a.dataset.sub);link(cur,a.dataset.sub);return}
   const hr=a.getAttribute('href')||'';if(hr[0]!=='#')return;let id=hr.slice(1);if(!id)return;id=ALIAS[id]||id;e.preventDefault();
   if(id==='agendas'&&a.closest('.promo')&&cur==='mente-clara'){goTop();return}

@@ -79,7 +79,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
   <div class="uni-in">
     <div class="uni-txt">
       <h1>Productos digitales para tu vida y tu negocio</h1>
-      <p>Agendas y cuadernos que descargás al instante. Apps, landings y micro apps hechas a medida.</p>
+      <p>Agendas y cuadernos que descargás al instante. Apps, landings y micro apps hechas a medida. Todo es digital, sin envíos físicos.</p>
       <div class="row"><a class="btn" href="#agendas"><?= ($of = promo()) ? 'Ver agendas a ' . h(format_price($of['precio'])) : 'Ver las agendas' ?></a><a class="btn o" href="<?= h($waMsg('Hola! Quiero pedir algo a medida.')) ?>" target="_blank" rel="noopener">Pedir algo a medida</a></div>
     </div>
     <div class="uni-stage" id="uni" data-cards="<?= h(json_encode($uniCards, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>" aria-label="El universo de EstrategIA: los productos orbitan alrededor del núcleo">
@@ -97,6 +97,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
 
 <section id="agendas" class="panel cat" aria-label="Agendas e imprimibles"<?= $act === 'agendas' ? '' : ' hidden' ?>>
   <div class="sechead pad"><h2>Agendas e imprimibles</h2><p>Elegí según cómo la vas a usar: en el teléfono o la tablet, en el navegador o en papel. La comprás y la descargás en el momento.</p><?php if ($of = promo()): ?><p class="pnota"><b>Oferta de las fiestas:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
+  <p class="sinenv"><b>Todo es digital.</b> No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís. <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
   <?php $chips('agendas', $subs['agendas']); ?></div>
   <div class="pad"><?php if (!$agendas): ?><p class="empty">Pronto vas a encontrar acá nuestros descargables.</p><?php endif; ?>
   <?php foreach (usos() as $k => $u) grupo($k, $u[1], $u[2], array_filter($agendas, fn($p) => uso_de($p) === $k)); ?></div>
@@ -104,6 +105,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
 
 <section id="mente-clara" class="panel cat mc" aria-label="Cuadernos"<?= $act === 'mente-clara' ? '' : ' hidden' ?>>
   <div class="sechead pad"><h2>Cuadernos para imprimir</h2><p>Juegos y ejercicios para hacer en casa, solos o en familia. Son de Mente Clara, nuestra línea de apoyo para la memoria, la atención y el bienestar, y no reemplazan a un profesional de la salud.</p><?php if ($of): ?><p class="pnota"><b>Oferta de las fiestas:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
+  <p class="sinenv"><b>Todo es digital.</b> No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís. <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
   <?php $chips('mente-clara', temas()); ?></div>
   <div class="pad"><div class="grupo suelto" data-grupo="mc-cuadernos"><div class="tjs"><?php foreach ($mente as $p) tarjeta($p); ?></div></div>
   <p class="cruce">¿Buscás una agenda de Mente Clara? <a href="<?= h(seccion_url('agendas', 'mente-clara')) ?>">Están en Agendas</a></p></div>
@@ -192,7 +194,7 @@ $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó l
 </section>
 
 <section id="excels" class="panel gratis-p apps"<?= $act === 'excels' ? '' : ' hidden' ?> aria-label="Excels">
-  <div class="sechead pad"><h2>Planners y planillas de Excel</h2><p>Excels gratis y de pago. Los gratis se descargan con un código de Instagram o TikTok y tu email (cada email, una sola vez por producto); los de pago los comprás y los descargás al instante.</p>
+  <div class="sechead pad"><h2>Planners y planillas de Excel</h2><p>Excels gratis y de pago. Los gratis se descargan con un código de Instagram o TikTok y tu email (cada email, una sola vez por producto); los de pago los comprás y los descargás al instante. Son archivos digitales: no enviamos nada físico.</p>
   <div class="pide"><b>¿No tenés código? Pedilo gratis:</b><?php redes_btn(); ?></div></div>
   <?php if (!$excelList): ?><div class="soon pad"><b>Muy pronto</b><span>Acá vas a encontrar nuestros Excels.</span></div><?php endif; ?>
   <?php foreach ($excelList as $n => $g):
@@ -215,7 +217,7 @@ $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó l
   <h2>Cómo funciona</h2>
   <ol class="steps">
     <li><h3>Elegís</h3><p>Mirás las páginas por dentro y probás las demos de las apps y las landings.</p></li>
-    <li><h3>Comprás o pedís</h3><p>Pagás con Mercado Pago y descargás en el momento. Si es a medida, lo charlamos por WhatsApp.</p></li>
+    <li><h3>Comprás o pedís</h3><p>Pagás con Mercado Pago y descargás el archivo en el momento. No enviamos nada físico. Si es a medida, lo charlamos por WhatsApp.</p></li>
     <li><h3>Lo usás a tu manera</h3><p>En el teléfono, en la computadora o impreso. El archivo queda para vos.</p></li>
   </ol>
 </section>
@@ -227,6 +229,7 @@ $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó l
 </main>
 <?php include __DIR__ . '/lib/footer.php'; ?>
 <?php if ($products) promo_cartel(count(gratis_products()));
+guia_burbuja();
 if ($products) promo_bubble('#agendas', max(array_map(fn($p) => (int)($p['off'] ?? 0), $products))); ?>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Vista ampliada"><img id="lbi" alt=""><button class="x" id="lbx" aria-label="Cerrar">✕</button><button class="pv" id="lbp" aria-label="Anterior">‹</button><button class="nx" id="lbn" aria-label="Siguiente">›</button><div class="cap" id="lbc"></div></div>

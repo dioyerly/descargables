@@ -27,7 +27,7 @@ $v = (string)@filemtime(__DIR__ . '/assets/js/site.js');
   <p><b><?= h($order['product_title']) ?></b></p>
   <p>Descargalo con este botón. También te mandamos el enlace a <b><?= h($order['buyer_email']) ?></b> (revisá la carpeta de spam si no llega).</p>
   <p class="row"><a class="btn" href="<?= h(base_path()) ?>/descargar.php?t=<?= h($order['token']) ?>">Descargar ahora</a></p>
-  <small>El enlace dura <?= (int)cfg('download.days', 7) ?> días y permite hasta <?= (int)cfg('download.max', 5) ?> descargas. Guardá el archivo en un lugar seguro.</small>
+  <small>El enlace dura <?= (int)cfg('download.days', 7) ?> días y permite hasta <?= (int)cfg('download.max', 5) ?> descargas. Guardá el archivo en un lugar seguro. Es un producto digital: no te llega nada físico.</small>
 <?php elseif ($state === 'pending'): ?>
   <div class="k" style="color:var(--acc)">Pago en proceso</div><h1>Estamos <span class="serif">esperando</span> la confirmación.</h1>
   <p><?= $order['method'] === 'pp' ? 'PayPal' : 'Mercado Pago' ?> todavía no confirmó el pago (con algunos medios tarda unos minutos). Apenas se apruebe te mandamos el enlace a <b><?= h($order['buyer_email']) ?></b>.</p>

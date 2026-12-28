@@ -43,6 +43,7 @@ $typeLbl = types()[$p['type']] ?? '';
     <p class="lead"><?= h($p['desc']) ?></p>
 
     <div class="buy" id="comprar">
+    <p class="sinenv"><b>Es un archivo digital.</b> No enviamos ningún producto físico. <button type="button" data-guia data-trk="click:Cómo funciona (producto)">Ver cómo funciona</button></p>
     <?php if ($sale): ?>
       <?php if ($err): ?><div class="alert"><?= h($err) ?></div><?php endif; ?>
       <form method="post" action="<?= h($B) ?>/comprar.php">
@@ -67,6 +68,7 @@ $typeLbl = types()[$p['type']] ?? '';
   </section>
 </main>
 
+<?php guia_burbuja($p['type'] === 'excel' ? 'excel' : (!en_agendas($p) ? 'cuadernos' : (es_mc($p) ? 'telefono' : ['telefono' => 'notas', 'interactivas' => 'interactivas', 'imprimir' => 'imprimir'][uso_de($p)]))); ?>
 <?php if (promo_alcanza($p) && $sale) promo_bubble('#comprar', 0, (int)($p['off'] ?? 0)); ?>
 <?php $footBack = true; include __DIR__ . '/lib/footer.php'; ?>
 
