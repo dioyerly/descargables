@@ -8,7 +8,7 @@ if ($p && !empty($p['landing']) && safe_url((string)$p['landing'])) { header('Lo
 $v = (string)max((int)@filemtime(__DIR__ . '/assets/js/site.js'), (int)@filemtime(__DIR__ . '/assets/css/detalle.css'), (int)@filemtime(__DIR__ . '/assets/css/site.css')); $B = base_path();
 if (!empty($nf)) { ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>No encontrado · EstrategIA Descargables</title>
 <link rel="stylesheet" href="<?= h($B) ?>/assets/css/site.css?v=<?= $v ?>"><link rel="stylesheet" href="<?= h($B) ?>/assets/css/detalle.css?v=<?= $v ?>"><?php require __DIR__ . "/lib/tiktok.php"; ?></head><body class="solo">
-<header class="pad solid"><a class="logo" href="<?= h($B) ?>/"><i>e</i>EstrategIA<small>Descargables</small></a></header>
+<header class="pad solid"><a class="logo" href="<?= h($B) ?>/"><img class="mark" src="<?= h($B) ?>/assets/img/logo-emblema.png" alt="" width="34" height="34">EstrategIA<small>Descargables</small></a></header>
 <main class="thanks"><div class="card"><div class="k" style="color:var(--acc)">Error 404</div><h1>No encontramos <span class="serif">ese producto.</span></h1><p class="row"><a class="btn" href="<?= h($B) ?>/">Ver el catálogo</a></p></div></main></body></html><?php exit; }
 $plain = strip_tags(str_replace('*', '', (string)$p['title']));
 $imgs = array_map(fn($im) => $B . '/uploads/' . rawurlencode($im), $p['images']);
@@ -27,12 +27,12 @@ $typeLbl = types()[$p['type']] ?? '';
 <link rel="stylesheet" href="<?= h($B) ?>/assets/css/site.css?v=<?= $v ?>"><link rel="stylesheet" href="<?= h($B) ?>/assets/css/detalle.css?v=<?= $v ?>">
 <?php require __DIR__ . "/lib/tiktok.php"; ?></head>
 <body class="det" style="<?= h(theme_style((string)$p['theme'])) ?>" data-page="detalle" data-base="<?= h($B) ?>" data-title="<?= h($plain) ?>" data-pid="<?= h((string)$p['id']) ?>" data-price="<?= h((string)(float)$p['price']) ?>">
-<header class="pad solid" id="hdr"><a class="logo" href="<?= h($B) ?>/"><i>e</i>EstrategIA<small>Descargables</small></a>
-<nav class="nav"><a class="t" href="<?= h($B) ?>/#catalogo">← Catálogo</a><a class="btn" href="#comprar">Comprar</a></nav></header>
+<header class="pad solid" id="hdr"><a class="logo" href="<?= h($B) ?>/"><img class="mark" src="<?= h($B) ?>/assets/img/logo-emblema.png" alt="" width="34" height="34">EstrategIA<small>Descargables</small></a>
+<nav class="nav"><a class="volver" href="<?= h(seccion_url(es_mc($p) ? 'mente-clara' : ($p['type'] === 'excel' ? 'excels' : 'agendas'))) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><?= es_mc($p) ? 'Mente Clara' : ($p['type'] === 'excel' ? 'Excels' : 'Agendas') ?></a><a class="btn" href="#comprar">Comprar</a></nav></header>
 
 <main class="dwrap">
-  <section class="gal" aria-label="Fotos del producto">
-    <button class="main" id="gmain" style="--ar:<?= h($ar) ?>" aria-label="Ampliar foto"><img id="gimg" src="<?= h($imgs[0]) ?>" alt="<?= h($plain) ?> — página 1"></button>
+  <section class="gal<?= count($imgs) > 1 ? '' : ' una' ?>" aria-label="Fotos del producto">
+    <?php $g0 = @getimagesize(UPLOAD_DIR . '/' . $p['images'][0]) ?: [3, 4]; ?><button class="main" id="gmain" aria-label="Ampliar foto"><img id="gimg" src="<?= h($imgs[0]) ?>" width="<?= (int)$g0[0] ?>" height="<?= (int)$g0[1] ?>" alt="<?= h($plain) ?> — página 1"></button>
     <?php if (count($imgs) > 1): ?><div class="thumbs"><?php foreach ($imgs as $i => $src): ?><button type="button" class="th<?= $i === 0 ? ' on' : '' ?>" data-i="<?= $i ?>" aria-label="Ver foto <?= $i + 1 ?>"><img src="<?= h($src) ?>" alt="" loading="lazy"></button><?php endforeach; ?></div><?php endif; ?>
   </section>
 
@@ -40,10 +40,7 @@ $typeLbl = types()[$p['type']] ?? '';
     <div class="k" style="color:var(--tag)"><?= h($p['kicker'] ?: $typeLbl) ?></div>
     <h1><?= title_html((string)$p['title']) ?></h1>
     <?php if ($p['price'] > 0): ?><div class="price"><?= price_html($p) ?><small>ARS · pago único<?php if (!empty($p['antes'])): ?> · Oferta de fin de año hasta el <?= h(promo()['fecha']) ?><?php endif; ?></small></div><?php endif; ?>
-    <?php if ($p['meta']): ?><div class="meta"><?php foreach ($p['meta'] as $m): ?><span><?= h($m) ?></span><?php endforeach; ?></div><?php endif; ?>
     <p class="lead"><?= h($p['desc']) ?></p>
-    <?php foreach ($paras as $para): ?><p class="body"><?= nl2br(h($para)) ?></p><?php endforeach; ?>
-    <?php if ($p['feats']): ?><h2>Qué incluye</h2><ul class="feats"><?php foreach ($p['feats'] as $f): ?><li><?= h($f) ?></li><?php endforeach; ?></ul><?php endif; ?>
 
     <div class="buy" id="comprar">
     <?php if ($sale): ?>
@@ -62,6 +59,11 @@ $typeLbl = types()[$p['type']] ?? '';
       <p class="row"><a class="btn o" href="https://wa.me/5491126425994" target="_blank" rel="noopener">Escribir por WhatsApp</a></p>
     <?php endif; ?>
     </div>
+
+    <dl class="datos"><?php foreach (ficha_uso($p) as $k => $t): if ($t === '') continue; ?><div><dt><?= h($k) ?></dt><dd><?= h($t) ?></dd></div><?php endforeach; ?></dl>
+    <?php if ($p['feats']): ?><h2>Qué incluye</h2><ul class="feats"><?php foreach ($p['feats'] as $f): ?><li><?= h($f) ?></li><?php endforeach; ?></ul><?php endif; ?>
+    <?php if ($p['meta']): ?><div class="meta"><?php foreach ($p['meta'] as $m): ?><span><?= h($m) ?></span><?php endforeach; ?></div><?php endif; ?>
+    <?php if ($paras): ?><details class="mas"><summary><span>Leer todo el detalle</span></summary><?php foreach ($paras as $para): ?><p class="body"><?= nl2br(h($para)) ?></p><?php endforeach; ?></details><?php endif; ?>
   </section>
 </main>
 

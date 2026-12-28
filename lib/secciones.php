@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+// Secciones de la tienda: cada una tiene su propio link (/agendas, /mente-clara/memoria…) para compartir.
+
+/** Crea las columnas «seccion» y «tema» si faltan (solo agrega) y ubica una vez los productos de Mente Clara. */
+function secciones_ready(): bool {
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    if (!extras_ready()) return $ok = false;
+    try { db()->query('SELECT seccion, tema FROM products LIMIT 1'); return $ok = true; } catch (Throwable $e) {}
+    try {
+        db()->exec("ALTER TABLE products ADD seccion VARCHAR(20) NOT NULL DEFAULT 'agendas', ADD tema VARCHAR(20) NOT NULL DEFAULT ''");
+        $mc = ['agenda-todo-memoria-2027' => 'memoria', 'todo-memoria' => 'memoria', 'esta-tarde-juntos' => 'memoria', 'un-paso-a-la-vez' => 'tdah', 'mision-foco' => 'tdah', 'leer-sin-apuro' => 'dislexia',
+            'rutinas-visuales' => 'autismo', 'nuestro-plan-en-familia' => 'autismo', 'baja-la-marea' => 'ansiedad', 'refugio-de-bolsillo' => 'ansiedad', 'a-tu-lado' => 'animo',
+            'agenda-con-calma-2027' => 'bienestar', 'repite-y-suelta' => 'bienestar', 'mantras-con-sentido' => 'bienestar'];
+        $st = db()->prepare("UPDATE products SET seccion='mente-clara', tema=? WHERE slug=?");
+        foreach ($mc as $s => $t) $st->execute([$t, $s]);
+        return $ok = true;
+    } catch (Throwable $e) { error_log('secciones: ' . $e->getMessage()); return $ok = false; }
+}
+
+/** Secciones con link propio: clave interna => [link, nombre en la barra, título al compartir, descripción al compartir] */
+function secciones(): array {
+    return [
+        'apps' => ['apps-web', 'Apps web', 'Apps web', 'Apps que resuelven tu día a día. Probá las demos desde el celular o la computadora.'],
+        'landings' => ['landings', 'Landings', 'Landings a medida', 'Páginas de una sola pantalla para vender o presentar tu negocio. Mirá ejemplos funcionando.'],
+        'agendas' => ['agendas', 'Agendas', 'Agendas e imprimibles', 'Agendas para el teléfono o la tablet, interactivas y para imprimir. Mirá las páginas por dentro.'],
+        'mente-clara' => ['mente-clara', 'Mente Clara', 'Mente Clara: cuadernos y agendas', 'Cuadernos para imprimir y agendas digitales sobre memoria, TDAH, dislexia, autismo, ansiedad, ánimo y bienestar.'],
+        'micro' => ['micro-apps', 'Micro apps', 'Micro apps a medida', 'Calculadoras, paneles y formularios hechos para una tarea puntual de tu negocio.'],
+        'excels' => ['excels', 'Planner/Excel', 'Planners y Excels', 'Planillas y planners listos para usar, gratis y de pago.'],
+        'proximamente' => ['proximamente', 'Próximamente', 'Próximamente', 'Lo que estamos preparando. Dejá tu mail y te avisamos.'],
+    ];
+}
+function usos(): array {
+    return [
+        'telefono' => ['Teléfono y tablet', 'Para el teléfono o la tablet', 'Un PDF con botones. Lo abrís en una app de notas y escribís con el lápiz, el dedo o el teclado.'],
+        'interactivas' => ['Interactivas', 'Interactivas, en el navegador', 'Se abren en el navegador y se completan ahí. También podés imprimir las hojas que quieras.'],
+        'imprimir' => ['Para imprimir', 'Para imprimir', 'Imprimís en casa las hojas que necesites, las veces que quieras.'],
+    ];
+}
+function temas(): array {
+    return ['memoria' => 'Memoria', 'tdah' => 'TDAH', 'dislexia' => 'Dislexia', 'autismo' => 'Autismo', 'ansiedad' => 'Ansiedad', 'animo' => 'Ánimo', 'bienestar' => 'Bienestar'];
+}
+function uso_de(array $p): string { return ['digital' => 'telefono', 'both' => 'interactivas'][$p['type'] ?? ''] ?? 'imprimir'; }
+function es_mc(array $p): bool { return ($p['seccion'] ?? '') === 'mente-clara'; }
+function seccion_url(string $k, string $sub = ''): string { return base_path() . '/' . (secciones()[$k][0] ?? 'agendas') . ($sub !== '' ? '/' . $sub : ''); }
+
+/** Cómo se usa, en una etiqueta corta */
+function uso_label(array $p): string {
+    if (es_mc($p)) return $p['type'] === 'digital' ? 'Teléfono y tablet' : ($p['type'] === 'both' ? 'Pantalla o impreso' : 'Para imprimir');
+    return ['telefono' => 'Teléfono y tablet', 'interactivas' => 'Navegador o impresa', 'imprimir' => 'Para imprimir'][uso_de($p)];
+}
+/** Datos claros para la ficha: cómo se usa y qué archivos llegan */
+function ficha_uso(array $p): array {
+    $k = array_values(array_unique(array_map(fn($f) => strtolower(pathinfo((string)$f['orig'], PATHINFO_EXTENSION)), $p['files'])));
+    $html = in_array('html', $k, true);
+    $como = match (true) {
+        $p['type'] === 'digital' => 'En el teléfono o la tablet, con una app de notas que abra PDF.',
+        $p['type'] === 'both' && !es_mc($p) => 'En el navegador del celular, la tablet o la computadora. También se imprime.',
+        $p['type'] === 'both' => 'En pantalla, tocando las pestañas, o en papel.',
+        $html => 'Se abre en el navegador de la computadora y desde ahí se imprime.',
+        default => 'En papel. Lo imprimís en casa o en una librería.',
+    };
+    $n = count($p['files']);
+    $arch = $n ? ($n === 1 ? '1 archivo' : $n . ' archivos') . ': ' . implode(' + ', array_unique(array_map(fn($f) => file_kind((string)$f['orig']), $p['files']))) : '';
+    return ['Cómo se usa' => $como, 'Qué recibís' => $arch, 'Cuándo llega' => 'Al instante, y también a tu email.'];
+}
+
+/** Tarjeta de producto del catálogo */
+function tarjeta(array $p): void {
+    $plain = strip_tags(str_replace('*', '', (string)$p['title']));
+    $imgs = array_map(fn($im) => 'uploads/' . rawurlencode($im), $p['images']);
+    [$aw, $ah] = array_map('intval', explode('/', (string)$p['ar']) + [3, 4]);
+    $hoja = $ah > 0 && $aw / $ah < 0.96;
+    $ext = safe_url((string)($p['landing'] ?? '')); $det = $ext ?: product_url((string)$p['id']); $tg = $ext ? ' target="_blank" rel="noopener"' : ''; ?>
+<article class="tj<?= $hoja ? ' hoja' : '' ?>" id="p-<?= h($p['id']) ?>" style="<?= h(theme_style((string)$p['theme'])) ?>;--ar:<?= $aw ?>/<?= max(1, $ah) ?>" data-uso="<?= h(uso_de($p)) ?>" data-tema="<?= h((string)($p['tema'] ?? '')) ?>" data-title="<?= h($plain) ?>" data-imgs="<?= h(json_encode($imgs, JSON_UNESCAPED_SLASHES)) ?>">
+  <a class="tj-f" href="<?= h($det) ?>"<?= $tg ?> tabindex="-1" aria-hidden="true"><?php if ($hoja && isset($imgs[1])): ?><img class="atras" src="<?= h($imgs[1]) ?>" alt="" loading="lazy" decoding="async"><?php endif; ?><img src="<?= h($imgs[0]) ?>" alt="" loading="lazy" decoding="async"></a>
+  <button type="button" class="tj-v" data-zoom="<?= h($p['id']) ?>" aria-label="Ver páginas de <?= h($plain) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.8v5.4M7.8 10.5h5.4"/></svg></button>
+  <div class="tj-t"><span class="uso"><?= h(uso_label($p)) ?></span>
+    <h4><a href="<?= h($det) ?>"<?= $tg ?>><?= title_html((string)$p['title']) ?></a></h4>
+    <p><?= h((string)$p['desc']) ?></p>
+    <?php if ($p['price'] > 0): ?><div class="pprice"><?= price_html($p) ?></div><?php endif; ?></div>
+</article>
+<?php }
+
+/** Grupo de tarjetas con título y explicación corta */
+function grupo(string $id, string $titulo, string $txt, array $items): void {
+    if (!$items) return; ?>
+<div class="grupo" data-grupo="<?= h($id) ?>"><div class="g-h"><h3><?= h($titulo) ?></h3><p><?= h($txt) ?></p></div><div class="tjs"><?php foreach ($items as $p) tarjeta($p); ?></div></div>
+<?php }

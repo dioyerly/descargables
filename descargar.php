@@ -31,7 +31,7 @@ if ($pick === '') {   // varios archivos: lista de descarga
     $v = (string)@filemtime(__DIR__ . '/assets/js/site.js'); $B = base_path(); ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Tus descargas · EstrategIA Descargables</title>
 <link rel="stylesheet" href="<?= h($B) ?>/assets/css/site.css?v=<?= $v ?>"><link rel="stylesheet" href="<?= h($B) ?>/assets/css/detalle.css?v=<?= $v ?>"></head>
-<body class="solo"><header class="pad solid"><a class="logo" href="<?= h($B) ?>/"><i>e</i>EstrategIA<small>Descargables</small></a></header>
+<body class="solo"><header class="pad solid"><a class="logo" href="<?= h($B) ?>/"><img class="mark" src="<?= h($B) ?>/assets/img/logo-emblema.png" alt="" width="34" height="34">EstrategIA<small>Descargables</small></a></header>
 <main class="thanks"><div class="card"><div class="k" style="color:var(--acc)">Tus archivos</div><h1>Descargá <span class="serif">cada uno.</span></h1>
 <p><b><?= h($o['product_title']) ?></b></p>
 <?php foreach ($items as $it): ?><p class="row" style="margin-top:10px"><a class="btn" href="<?= h($B) ?>/descargar.php?t=<?= h($t) ?>&f=<?= h($it['k']) ?>">Descargar · <?= h($it['k'] === 'u' ? $it['orig'] : file_kind($it['orig'])) ?></a></p>

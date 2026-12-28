@@ -20,7 +20,7 @@ $v = (string)@filemtime(__DIR__ . '/assets/js/site.js');
 <meta name="robots" content="noindex,nofollow"><title>Tu compra · EstrategIA Descargables</title>
 <link rel="stylesheet" href="<?= h(base_path()) ?>/assets/css/site.css?v=<?= $v ?>"><link rel="stylesheet" href="<?= h(base_path()) ?>/assets/css/detalle.css?v=<?= $v ?>"><?php require __DIR__ . "/lib/tiktok.php"; ?></head>
 <body class="solo">
-<header class="pad solid" id="hdr"><a class="logo" href="<?= h(base_path()) ?>/"><i>e</i>EstrategIA<small>Descargables</small></a></header>
+<header class="pad solid" id="hdr"><a class="logo" href="<?= h(base_path()) ?>/"><img class="mark" src="<?= h(base_path()) ?>/assets/img/logo-emblema.png" alt="" width="34" height="34">EstrategIA<small>Descargables</small></a></header>
 <main class="thanks"><div class="card">
 <?php if ($state === 'paid'): ?>
   <div class="k" style="color:var(--acc)">Pago aprobado</div><h1>¡Listo! <span class="serif">Es tuyo.</span></h1>

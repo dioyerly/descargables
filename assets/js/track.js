@@ -24,6 +24,7 @@ send('pv',B.dataset.title||'');
 var title=function(el){var h=el&&el.closest('[data-title]');return h?h.dataset.title:''};
 document.addEventListener('click',function(e){var a=e.target.closest('a,button');if(!a)return;var h=a.getAttribute('href')||'',k=a.dataset.trk;
   if(k){var i=k.indexOf(':');send(i<0?k:k.slice(0,i),i<0?'':k.slice(i+1));return}
+  if(a.dataset.sec){send('tab',a.dataset.sec);return}if(a.dataset.sub){send('tab','filtro: '+a.dataset.sub);return}
   var m=h.match(/^#(agendas|apps|landings|micro|proximamente)$/);if(m){send('tab',m[1]);return}
   if(/wa\.me\//.test(h)){send('wa',title(a)||page);return}
   if(/demo\.php/.test(h)||a.closest('[data-app]')&&/demo/i.test(a.textContent)){send('demo',title(a));return}
@@ -32,5 +33,5 @@ document.addEventListener('click',function(e){var a=e.target.closest('a,button')
   if(a.type!=='submit'&&a.matches('.btn,.b')&&a.textContent.trim())send('click',a.textContent.trim().slice(0,60))},true);
 document.addEventListener('submit',function(e){var f=e.target;if(/comprar\.php/.test(f.getAttribute('action')||''))send('buy',B.dataset.title||'')},true);
 if('IntersectionObserver' in window){var tm=new Map(),io=new IntersectionObserver(function(es){es.forEach(function(x){var el=x.target;if(x.isIntersecting){tm.set(el,setTimeout(function(){io.unobserve(el);send('seen',el.dataset.title||el.id)},800))}else{clearTimeout(tm.get(el))}})},{rootMargin:'-45% 0px -45% 0px'});
-  document.querySelectorAll('.prod[data-title],.app[data-title]').forEach(function(s){io.observe(s)})}
+  document.querySelectorAll('.tj[data-title],.app[data-title]').forEach(function(s){io.observe(s)})}
 })();

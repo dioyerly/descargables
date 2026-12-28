@@ -13,7 +13,7 @@ $wa = '<a href="' . h($b['wa']) . '" target="_blank" rel="noopener">WhatsApp ' .
 <meta name="description" content="Términos y condiciones, política de privacidad, devoluciones y botón de arrepentimiento de <?= h($b['name']) ?>.">
 <link rel="stylesheet" href="<?= h($B) ?>/assets/css/site.css?v=<?= $v ?>"><link rel="stylesheet" href="<?= h($B) ?>/assets/css/legales.css?v=<?= $v ?>"><?php require __DIR__ . "/lib/tiktok.php"; ?></head>
 <body class="legal" data-page="legales" data-base="<?= h($B) ?>">
-<header class="pad solid" id="hdr"><a class="logo" href="<?= h($B) ?>/"><i>e</i>EstrategIA<small>Productos digitales</small></a><nav class="nav"><a class="btn" href="<?= h($B) ?>/">Volver a la tienda</a></nav></header>
+<header class="pad solid" id="hdr"><a class="logo" href="<?= h($B) ?>/"><img class="mark" src="<?= h($B) ?>/assets/img/logo-emblema.png" alt="" width="34" height="34">EstrategIA<small>Productos digitales</small></a><nav class="nav"><a class="btn" href="<?= h($B) ?>/">Volver a la tienda</a></nav></header>
 <main class="lg pad">
   <div class="lg-head"><div class="k" style="color:var(--acc)">Legales</div><h1>Reglas claras, <span class="serif">sin letra chica.</span></h1>
     <p>Última actualización: <?= $upd ?>. Este sitio es de <b><?= h($b['name']) ?></b> (<?= h($b['country']) ?>). Contacto: <?= $mail ?> · <?= $wa ?>.</p>

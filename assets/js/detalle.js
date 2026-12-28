@@ -2,7 +2,9 @@
 const $=id=>document.getElementById(id);const imgs=window.__IMGS||[],title=window.__TITLE||'';let ci=0;const lb=$('lb');
 /* el marco toma la proporción real de cada foto (si no, una foto horizontal queda chica dentro de un marco vertical) */
 (function(){const im=$('gimg');function fitFrame(){if(im.naturalWidth&&im.naturalHeight)$('gmain').style.setProperty('--ar',im.naturalWidth+'/'+im.naturalHeight)}im.addEventListener('load',fitFrame);if(im.complete)fitFrame()})();
-function setMain(i){ci=i;$('gimg').src=imgs[i];$('gimg').alt=title+' — página '+(i+1);document.querySelectorAll('.thumbs .th').forEach((t,k)=>t.classList.toggle('on',k===i))}
+function setMain(i){ci=i;$('gimg').src=imgs[i];$('gimg').alt=title+' — página '+(i+1);document.querySelectorAll('.thumbs .th').forEach((t,k)=>{t.classList.toggle('on',k===i);if(k===i){const c=t.parentElement;c.scrollTo({left:t.offsetLeft-c.clientWidth/2+t.offsetWidth/2,top:t.offsetTop-c.clientHeight/2+t.offsetHeight/2,behavior:'smooth'})}})}
+/* en el teléfono se pasan las fotos con el dedo */
+(function(){let x0=null,m=$('gmain');m.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});m.addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>40&&imgs.length>1){e.preventDefault();setMain((ci+(d<0?1:-1)+imgs.length)%imgs.length)}})})();
 function show(){$('lbi').src=imgs[ci];$('lbi').alt='Página '+(ci+1)+' de '+title;$('lbc').textContent=title+' · '+(ci+1)+'/'+imgs.length}
 document.querySelectorAll('.thumbs .th').forEach(t=>t.addEventListener('click',()=>setMain(+t.dataset.i)));
 $('gmain').addEventListener('click',()=>{show();lb.classList.add('open');$('lbx').focus()});

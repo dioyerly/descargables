@@ -10,7 +10,7 @@ $id = (string)($_GET['id'] ?? $_POST['id'] ?? '');
 $p = $id !== '' ? find_product($list, $id) : null;
 $isNew = $p === null;
 gratis_ready();
-$p = $p ?? ['id'=>'','visible'=>true,'gratis'=>!empty($_GET['gratis']),'type'=>'print','kicker'=>'','title'=>'','desc'=>'','long'=>'','price'=>0,'price_usd'=>0,'file'=>'','file_orig'=>'','files'=>[],'ext_url'=>'','landing'=>'','meta'=>[],'feats'=>[],'theme'=>'lavanda','pages'=>0,'images'=>[],'ar'=>'3/4'];
+$p = $p ?? ['id'=>'','visible'=>true,'gratis'=>!empty($_GET['gratis']),'type'=>'print','kicker'=>'','title'=>'','desc'=>'','long'=>'','price'=>0,'price_usd'=>0,'file'=>'','file_orig'=>'','files'=>[],'ext_url'=>'','landing'=>'','meta'=>[],'feats'=>[],'theme'=>'lavanda','pages'=>0,'images'=>[],'ar'=>'3/4','seccion'=>'agendas','tema'=>''];
 $errors = []; $warns = [];
 $lines = fn(string $s, int $max) => array_slice(array_values(array_filter(array_map('trim', preg_split('/\r?\n|,/', $s) ?: []), fn($x) => $x !== '')), 0, $max);
 
@@ -29,6 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $p['desc'] = trim((string)($_POST['desc'] ?? ''));
     $p['type'] = array_key_exists($_POST['type'] ?? '', types()) ? $_POST['type'] : 'print';
     $p['theme'] = array_key_exists($_POST['theme'] ?? '', themes()) ? $_POST['theme'] : 'lavanda';
+    $p['seccion'] = ($_POST['seccion'] ?? '') === 'mente-clara' ? 'mente-clara' : 'agendas';
+    $p['tema'] = $p['seccion'] === 'mente-clara' && isset(temas()[$_POST['tema'] ?? '']) ? $_POST['tema'] : '';
     $p['pages'] = max(0, (int)($_POST['pages'] ?? 0));
     $p['visible'] = !empty($_POST['visible']);
     $p['gratis'] = !empty($_POST['gratis']);
@@ -133,6 +135,10 @@ admin_head($isNew ? 'Nuevo producto' : 'Editar producto'); ?>
   <div class="two">
     <label>Tipo<select name="type"><?php foreach (types() as $k => $v): ?><option value="<?= h($k) ?>"<?= $p['type'] === $k ? ' selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?></select></label>
     <label>Cantidad de páginas<input name="pages" type="number" min="0" value="<?= (int)$p['pages'] ?>"><small>Suma al contador del inicio.</small></label>
+  </div>
+  <div class="two">
+    <label>Dónde va<select name="seccion"><option value="agendas">Agendas</option><option value="mente-clara"<?= ($p['seccion'] ?? '') === 'mente-clara' ? ' selected' : '' ?>>Mente Clara (salud y bienestar)</option></select><small>En Agendas, el Tipo decide el grupo: Digital = teléfono y tablet, Imprimible y digital = interactivas, Imprimible = para imprimir. Los Excel van siempre en su pestaña.</small></label>
+    <label>Tema (solo Mente Clara)<select name="tema"><option value="">Sin tema</option><?php foreach (temas() as $k => $v): ?><option value="<?= h($k) ?>"<?= ($p['tema'] ?? '') === $k ? ' selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?></select></label>
   </div>
   <label>Etiquetas (hasta 4, separadas por coma)<input name="meta" value="<?= h(implode(', ', $p['meta'])) ?>" placeholder="387 páginas, A4, 365 días fechados"></label>
   <label>Qué incluye (una por línea, hasta 5)<textarea name="feats" rows="4" placeholder="Metas y 12 meses&#10;Planificador semanal&#10;Hábitos y finanzas"><?= h(implode("\n", $p['feats'])) ?></textarea></label>
