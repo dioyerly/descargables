@@ -104,10 +104,10 @@ $wa = $one("SELECT COUNT(*) FROM events WHERE t='wa' AND ts >= ?", [$from]);
 $sSeen = $one("SELECT COUNT(DISTINCT sid) FROM events WHERE ts >= ? AND (t='seen' OR page='detalle')", [$from]);
 $sDet = $one("SELECT COUNT(DISTINCT sid) FROM events WHERE ts >= ? AND page='detalle' AND t='pv'", [$from]);
 $sBuy = $one("SELECT COUNT(DISTINCT sid) FROM events WHERE ts >= ? AND t='buy'", [$from]);
-$sales = $q("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM orders WHERE status='paid' AND paid_at >= ?", [$from])->fetch();
-$salesPrev = $q("SELECT COUNT(*) n FROM orders WHERE status='paid' AND paid_at >= ? AND paid_at < ?", [$prevFrom, $from])->fetch();
+$sales = $q("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM orders WHERE status='paid' AND method<>'ml' AND paid_at >= ?", [$from])->fetch();
+$salesPrev = $q("SELECT COUNT(*) n FROM orders WHERE status='paid' AND method<>'ml' AND paid_at >= ? AND paid_at < ?", [$prevFrom, $from])->fetch();
 $byCur = [];
-foreach ($q("SELECT currency c, COUNT(*) n, SUM(amount) s FROM orders WHERE status='paid' AND paid_at >= ? GROUP BY currency", [$from]) as $r) $byCur[] = ['moneda' => (string)$r['c'], 'n' => (int)$r['n'], 'monto' => (float)$r['s']];
+foreach ($q("SELECT currency c, COUNT(*) n, SUM(amount) s FROM orders WHERE status='paid' AND method<>'ml' AND paid_at >= ? GROUP BY currency", [$from]) as $r) $byCur[] = ['moneda' => (string)$r['c'], 'n' => (int)$r['n'], 'monto' => (float)$r['s']];
 $orders = ['pagados' => (int)$sales['n'], 'pendientes' => (int)$one("SELECT COUNT(*) FROM orders WHERE status='pending' AND created_at >= ?", [$from]),
     'fallidos' => (int)$one("SELECT COUNT(*) FROM orders WHERE status NOT IN ('paid','pending') AND created_at >= ?", [$from])];
 $lastOrders = [];

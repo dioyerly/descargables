@@ -80,7 +80,7 @@ function order_junta(array $o): array { $j = json_decode((string)($o['junta'] ??
 /** Ventas cobradas por producto desde $from. Una compra de varios suma en cada uno. [título => [cantidad, monto]] */
 function ventas_por_producto(string $from): array {
     orders_junta_ready(); $r = [];
-    $st = db()->prepare("SELECT product_title, amount, junta FROM orders WHERE status='paid' AND paid_at >= ?"); $st->execute([$from]);
+    $st = db()->prepare("SELECT product_title, amount, junta FROM orders WHERE status='paid' AND method<>'ml' AND paid_at >= ?"); $st->execute([$from]);
     foreach ($st->fetchAll() as $o) foreach (order_junta($o) ?: [['t' => $o['product_title'], 'm' => $o['amount']]] as $x) {
         $t = (string)$x['t']; $r[$t] = [($r[$t][0] ?? 0) + 1, ($r[$t][1] ?? 0) + (float)$x['m']];
     }

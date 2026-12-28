@@ -118,3 +118,17 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .guia-k{margin-top:14px}.guia-k .kpi{box-shadow:inset 0 0 0 1px var(--line)}.guia-t{margin-top:18px}
 @media(min-width:761px){.guia-k{grid-template-columns:repeat(3,minmax(0,1fr))}.guia-t .pr{grid-template-columns:2.4fr repeat(3,1fr)}}
 .guia-t .ph>span:first-child{text-align:left!important}
+/* enviar por mail */
+[hidden]{display:none!important}
+.env>label{font-size:17px;font-weight:800}.env>label input{max-width:560px}.env-l{margin-top:20px}
+.env-s{margin:-4px 0 14px;font-weight:600;color:#7a5200;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.env-p{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px;max-height:430px;overflow:auto;padding:4px;margin:0 -4px}
+.env-i{border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.env-i:has(:checked[type=checkbox]){border-color:var(--acc);background:#f4f0ff}
+.env-i label{display:flex;align-items:center;gap:10px;margin:0;cursor:pointer}.env-i.no{opacity:.65}
+.env-i input{width:20px;height:20px;flex:none;accent-color:var(--acc)}.env-i img,.env-i i{width:46px;height:58px;object-fit:cover;object-position:top;border-radius:6px;background:var(--paper);flex:none}
+.env-i span{min-width:0}.env-i b{display:block;line-height:1.25}.env-i small{margin:2px 0 0}.env-i select{margin:0;padding:8px 10px}.env-i .btn{align-self:flex-start}
+.env-f{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin-top:18px}.env-f label{margin:0;width:150px}.env-f .btn{padding:14px 34px;font-size:17px}.env-f .btn:disabled{opacity:.6}.env-f .muted{padding-bottom:12px}
+.env-h{grid-template-columns:1fr auto;padding-left:16px}.env-h .pinfo{overflow-wrap:anywhere}.env-h summary{list-style:none}.env-h summary::-webkit-details-marker{display:none}
+.env-h details[open]{display:flex;flex-direction:column;gap:8px;align-items:flex-end}.env-h details form{align-items:center}.env-h details input[type=text]{margin:0;padding:7px 10px;width:230px;max-width:60vw}
+@media(max-width:800px){.env-h{grid-template-columns:1fr}.env-h .pact{flex-wrap:wrap;justify-content:flex-start}.env-p{max-height:none}}

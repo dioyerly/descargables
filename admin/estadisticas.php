@@ -37,8 +37,8 @@ $clicks = $one("SELECT COUNT(*) FROM events WHERE t IN ('tab','click','demo','wa
 $sSeen = $one("SELECT COUNT(DISTINCT sid) FROM events WHERE ts >= ? AND (t='seen' OR page='detalle')", [$from]);
 $sDetail = $one("SELECT COUNT(DISTINCT sid) FROM events WHERE ts >= ? AND page='detalle' AND t='pv'", [$from]);
 $sBuy = $one("SELECT COUNT(DISTINCT sid) FROM events WHERE ts >= ? AND t='buy'", [$from]);
-$sales = $q("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM orders WHERE status='paid' AND paid_at >= ?", [$from])->fetch();
-$salesPrev = $q("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM orders WHERE status='paid' AND paid_at >= ? AND paid_at < ?", [$prevFrom, $from])->fetch();
+$sales = $q("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM orders WHERE status='paid' AND method<>'ml' AND paid_at >= ?", [$from])->fetch();
+$salesPrev = $q("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM orders WHERE status='paid' AND method<>'ml' AND paid_at >= ? AND paid_at < ?", [$prevFrom, $from])->fetch();
 $waClicks = $one("SELECT COUNT(*) FROM events WHERE t='wa' AND ts >= ?", [$from]);
 $conv = $sessions > 0 ? (float)$sales['n'] / $sessions * 100 : 0;
 
