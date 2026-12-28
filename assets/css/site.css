@@ -589,3 +589,4 @@ html:has(.cartel[open]){overflow:hidden}
   .cartel[open]{grid-template-columns:1fr}.ct-o{padding:22px 22px 24px;gap:8px}.ct-m{width:72px}.ct-o h2{font-size:27px}.ct-b{padding:22px;gap:20px}.ct-b p{font-size:15px}
 }
 .app-info .k,.dinfo .k{font-size:14px;letter-spacing:0;text-transform:none}.price small{letter-spacing:0!important;text-transform:none!important}
+#agendas .tj[data-uso=mente-clara] .tj-f img{object-fit:cover}
