@@ -64,7 +64,7 @@ foreach ($q("SELECT product_title n, COUNT(*) c, SUM(amount) s FROM orders WHERE
 uasort($prod, fn($a, $b) => ($b['det'] * 3 + $b['seen'] + $b['wa'] * 4 + $b['demo'] * 2 + $b['sold'] * 10) <=> ($a['det'] * 3 + $a['seen'] + $a['wa'] * 4 + $a['demo'] * 2 + $a['sold'] * 10));
 $prod = array_slice($prod, 0, 15, true);
 
-$tabNames = ['agendas' => 'Agendas e imprimibles', 'apps' => 'Apps web', 'landings' => 'Landings', 'micro' => 'Micro apps'];
+$tabNames = ['agendas' => 'Agendas e imprimibles', 'mente-clara' => 'Cuadernos', 'excels' => 'Planner/Excel', 'apps' => 'Apps web', 'landings' => 'Landings', 'micro' => 'Micro apps'];
 $tabs = []; foreach ($q("SELECT n, COUNT(*) c FROM events WHERE t='tab' AND ts >= ? GROUP BY n ORDER BY c DESC", [$from]) as $r) if (isset($tabNames[$r['n']])) $tabs[$tabNames[$r['n']]] = (int)$r['c'];
 foreach ($tabNames as $v) $tabs[$v] = $tabs[$v] ?? 0; arsort($tabs);
 
@@ -76,6 +76,13 @@ $dev = ['m' => 0, 'd' => 0]; foreach ($q("SELECT dev, COUNT(DISTINCT sid) c FROM
 $tl = ['wa' => 'WhatsApp', 'demo' => 'Abrió demo', 'photos' => 'Vio fotos', 'click' => 'Botón', 'buy' => 'Comprar', 'tab' => 'Pestaña', 'aviso' => 'Avisame'];
 $topClicks = []; foreach ($q("SELECT t, n, COUNT(*) c FROM events WHERE ts >= ? AND t IN ('wa','demo','photos','click','buy','aviso') GROUP BY t, n ORDER BY c DESC LIMIT 12", [$from]) as $r) $topClicks[] = $r;
 
+// guía «¿Cuál me conviene?»: personas distintas que la abrieron, la descargaron y qué opción miraron
+$gOps = json_decode((string)@file_get_contents(__DIR__ . '/../lib/guia.json'), true) ?: [];
+$gVid = []; foreach ($q("SELECT DISTINCT vid, n FROM events WHERE t='click' AND ts >= ? AND vid <> '' AND (n LIKE '%guía%' OR n LIKE 'Cómo funciona (%')", [$from]) as $r) $gVid[(string)$r['n']][(string)$r['vid']] = 1;
+$gDesc = $gVid['Descargar guía'] ?? []; $gAll = []; foreach ($gVid as $x) $gAll += $x;
+$gRows = []; foreach ($gOps as $o) { $m = $gVid['Guía: ' . $o['t']] ?? []; $gRows[] = ['t' => $o['t'], 'm' => count($m), 'b' => count(array_intersect_key($m, $gDesc)), 'p' => count($gVid['Guía · ' . $o['b']] ?? [])]; }
+usort($gRows, fn($a, $b) => [$b['m'], $b['p']] <=> [$a['m'], $a['p']]);
+
 // últimas visitas: cada sesión con lo que hizo
 $recent = [];
 $sids = $q("SELECT sid, MIN(ts) ini, MAX(ts) fin, MAX(dev) dev, MAX(src) src, MAX(vid) vid FROM events WHERE ts >= ? AND sid <> '' GROUP BY sid ORDER BY fin DESC LIMIT 40", [$from])->fetchAll();
@@ -83,7 +90,7 @@ if ($sids) {
     $in = implode(',', array_fill(0, count($sids), '?'));
     $ev = []; foreach ($q("SELECT sid, t, n, page FROM events WHERE sid IN ($in) ORDER BY id", array_column($sids, 'sid')) as $r) $ev[$r['sid']][] = $r;
     $vc = []; foreach ($q("SELECT vid, COUNT(DISTINCT sid) c FROM events WHERE vid IN (" . implode(',', array_fill(0, count($sids), '?')) . ") GROUP BY vid", array_column($sids, 'vid')) as $r) $vc[$r['vid']] = (int)$r['c'];
-    $tabN = ['agendas' => 'Agendas', 'apps' => 'Apps web', 'landings' => 'Landings', 'micro' => 'Micro apps'];
+    $tabN = ['agendas' => 'Agendas', 'mente-clara' => 'Cuadernos', 'excels' => 'Planner/Excel', 'apps' => 'Apps web', 'landings' => 'Landings', 'micro' => 'Micro apps'];
     foreach ($sids as $s) {
         $acts = []; $pv = 0;
         foreach ($ev[$s['sid']] ?? [] as $e) {
@@ -95,6 +102,8 @@ if ($sids) {
             elseif ($e['t'] === 'photos') $x = 'Miró fotos' . ($e['n'] !== '' ? ' de ' . $e['n'] : '');
             elseif ($e['t'] === 'buy') $x = '🛒 Tocó Comprar en ' . $e['n'];
             elseif ($e['t'] === 'aviso') $x = '🔔 Tocó «Avisame» en ' . $e['n'];
+            elseif ($e['n'] === 'Descargar guía') $x = '📥 Descargó la guía';
+            elseif (str_starts_with((string)$e['n'], 'Guía: ')) $x = 'Miró en la guía: ' . mb_substr((string)$e['n'], 6);
             else $x = 'Tocó «' . $e['n'] . '»';
             if ($x !== '' && end($acts) !== $x) $acts[] = $x;
         }
@@ -166,6 +175,18 @@ admin_head('Estadísticas'); ?>
   <div class="ptable"><div class="pr ph"><span>Producto</span><span>Vistos</span><span>Detalle</span><span>Comprar</span><span>WhatsApp</span><span>Demos</span><span>Ventas</span></div>
   <?php foreach ($prod as $name => $r): ?><div class="pr"><span class="pn"><b><?= h($name) ?></b><i style="--w:<?= round(($r['seen'] + $r['det']) / $pm * 100, 1) ?>%"></i></span><span data-l="Vistos"><?= $fmt($r['seen']) ?></span><span data-l="Detalle"><?= $fmt($r['det']) ?></span><span data-l="Comprar"><?= $fmt($r['buy']) ?></span><span data-l="WhatsApp"><?= $fmt($r['wa']) ?></span><span data-l="Demos"><?= $fmt($r['demo']) ?></span><span data-l="Ventas"><?= $r['sold'] ? '<b>' . $fmt($r['sold']) . '</b> · ' . h(format_price($r['rev'])) : '0' ?></span></div><?php endforeach; ?>
   </div><?php endif; ?>
+</div>
+
+<div class="card st-card">
+  <h2>Guía «¿Cuál me conviene?»</h2><p class="muted sm">Personas distintas, no toques. La que más miran aparece primero.</p>
+  <div class="kpis guia-k">
+    <div class="kpi"><small>Abrieron la guía</small><b><?= $fmt((float)count($gAll)) ?></b></div>
+    <div class="kpi hi"><small>Descargaron el PDF</small><b><?= $fmt((float)count($gDesc)) ?></b><span><?= $gAll ? round(count($gDesc) / count($gAll) * 100) . '% de los que la abrieron' : '' ?></span></div>
+    <div class="kpi"><small>Lo que más interesa</small><b style="font-size:18px;line-height:1.2"><?= $gRows && $gRows[0]['m'] ? h($gRows[0]['t']) : '—' ?></b></div>
+  </div>
+  <?php if (!$gAll): ?><p class="muted sm">Todavía nadie abrió la guía en este período.</p><?php else: $gm = max(1, ...array_column($gRows, 'm')); ?>
+  <div class="ptable guia-t"><div class="pr ph"><span>Opción</span><span>La miraron</span><span>Y descargaron</span><span>Fueron a verla</span></div>
+  <?php foreach ($gRows as $r): ?><div class="pr"><span class="pn"><b><?= h($r['t']) ?></b><i style="--w:<?= round($r['m'] / $gm * 100, 1) ?>%"></i></span><span data-l="La miraron"><?= $r['m'] ?></span><span data-l="Y descargaron"><?= $r['b'] ?></span><span data-l="Fueron a verla"><?= $r['p'] ?></span></div><?php endforeach; ?></div><?php endif; ?>
 </div>
 
 <div class="st-grid">
