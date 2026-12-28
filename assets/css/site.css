@@ -627,3 +627,21 @@ html:has(.guia[open]){overflow:hidden}
   .gu-h{padding:20px 66px 16px 20px}.gu-c{padding:4px 20px}.gu-p{padding:14px 20px 18px}.gu-p .btn{width:100%;justify-content:center}.gu-p p{flex-basis:100%}
 }
 @media print{.gb{display:none}}
+
+/* franja del tema: para qué es cada cuaderno, a simple vista */
+.franja{--f:#5b554b;display:flex;align-items:center;gap:12px;background:var(--f);color:#fff;border-radius:14px;padding:9px 14px 9px 9px;margin-bottom:10px;min-height:66px}
+.franja img{width:46px;height:46px;flex:none;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.franja b{display:block;font:800 clamp(20px,1.45vw,26px)/1.08 var(--sans);letter-spacing:-.02em}.franja small{display:block;font:600 14.5px/1.25 var(--sans);margin-top:3px}
+.t-memoria{--f:#8a5a00}.t-tdah{--f:#bd3f0a}.t-dislexia{--f:#1459b8}.t-autismo{--f:#0b7068}.t-ansiedad{--f:#6a3fa8}.t-animo{--f:#3f7212}.t-bienestar{--f:#b42e66}
+.tj-w{position:relative}.filtros a{display:inline-flex;align-items:center}
+.filtros a:has(img){display:inline-flex;align-items:center;gap:8px;padding:8px 16px 8px 8px}.filtros a img{width:28px;height:28px;border-radius:50%}
+.dinfo .franja{margin-bottom:18px;width:fit-content;padding-right:22px}
+@media(min-width:1101px){
+  #agendas .tj:has(.franja){display:grid;grid-template-columns:46% minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 clamp(22px,2vw,40px)}
+  #agendas .tj .franja{grid-column:1/-1;margin-bottom:16px}
+  #agendas .tj-w{flex:0 0 46%;align-self:start}#agendas .tj-v{left:auto;right:10px}
+}
+@media(max-width:860px){
+  .tj .franja{gap:8px;padding:7px 8px 7px 7px;min-height:80px;border-radius:12px;margin-bottom:8px}.tj .franja img{width:34px;height:34px}
+  .tj .franja b{font-size:16px}.tj .franja small{font-size:12px}
+}

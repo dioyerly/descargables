@@ -37,6 +37,7 @@ $typeLbl = types()[$p['type']] ?? '';
   </section>
 
   <section class="dinfo">
+    <?php franja_tema($p); ?>
     <div class="k" style="color:var(--tag)"><?= h($p['kicker'] ?: $typeLbl) ?></div>
     <h1><?= title_html((string)$p['title']) ?></h1>
     <?php if ($p['price'] > 0): ?><div class="price"><?= price_html($p) ?><small>ARS · pago único<?php if (!empty($p['antes'])): ?> · Oferta de fin de año hasta el <?= h(promo()['fecha']) ?><?php endif; ?></small></div><?php endif; ?>

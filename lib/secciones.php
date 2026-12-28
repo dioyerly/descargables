@@ -40,8 +40,19 @@ function usos(): array {
     ];
 }
 function temas(): array {
-    return ['memoria' => 'Memoria', 'tdah' => 'TDAH', 'dislexia' => 'Dislexia', 'autismo' => 'Autismo', 'ansiedad' => 'Ansiedad', 'animo' => 'Ánimo', 'bienestar' => 'Bienestar'];
+    return ['memoria' => 'Memoria', 'tdah' => 'TDAH', 'dislexia' => 'Dislexia', 'autismo' => 'Autismo', 'ansiedad' => 'Ansiedad', 'animo' => 'Depresión', 'bienestar' => 'Bienestar emocional'];
 }
+/** Para quién es cada uno (segunda línea de la franja). Si falta, se muestra solo el tema. */
+function para_quien(string $slug): string {
+    return ['todo-memoria' => 'Personas mayores', 'agenda-todo-memoria-2027' => 'Personas mayores', 'esta-tarde-juntos' => 'Alzheimer o demencia inicial', 'un-paso-a-la-vez' => 'Adultos',
+        'agenda-que-hago-ahora' => 'Adultos', 'mision-foco' => 'Niños de 6 a 10 años', 'leer-sin-apuro' => 'Niños de 7 a 10 años', 'rutinas-visuales' => 'Niños de 3 a 7 años', 'nuestro-plan-en-familia' => 'Familias con hijos de 6 a 16 años',
+        'baja-la-marea' => 'Adultos', 'refugio-de-bolsillo' => 'Ataques de pánico, adultos', 'a-tu-lado' => 'Para días de ánimo bajo', 'repite-y-suelta' => 'Para bajar el estrés', 'mantras-con-sentido' => 'Mantras para colorear, adultos', 'agenda-con-calma-2027' => 'Adultos'][$slug] ?? '';
+}
+/** Franja de color con el tema (símbolo + nombre + para quién): se ve antes que nada en la tarjeta y en la ficha */
+function franja_tema(array $p): void {
+    $t = (string)($p['tema'] ?? ''); if (!es_mc($p) || !isset(temas()[$t])) return; $q = para_quien((string)$p['id']); ?>
+<div class="franja t-<?= h($t) ?>"><img src="<?= h(base_path()) ?>/assets/img/temas/<?= h($t) ?>.webp" alt="" width="44" height="44"><span><b><?= h(temas()[$t]) ?></b><?php if ($q !== ''): ?><small><?= h($q) ?></small><?php endif; ?></span></div>
+<?php }
 /** Las agendas de Mente Clara van en Agendas, en su propio grupo; sus cuadernos van en Cuadernos. */
 function uso_de(array $p): string { return en_agendas($p) && es_mc($p) ? 'mente-clara' : ['digital' => 'telefono', 'both' => 'interactivas'][$p['type'] ?? ''] ?? 'imprimir'; }
 function es_mc(array $p): bool { return ($p['seccion'] ?? '') === 'mente-clara'; }
@@ -77,8 +88,8 @@ function tarjeta(array $p): void {
     $hoja = $ah > 0 && $aw / $ah < 0.96;
     $ext = safe_url((string)($p['landing'] ?? '')); $det = $ext ?: product_url((string)$p['id']); $tg = $ext ? ' target="_blank" rel="noopener"' : ''; ?>
 <article class="tj<?= $hoja ? ' hoja' : '' ?>" id="p-<?= h($p['id']) ?>" style="<?= h(theme_style((string)$p['theme'])) ?>;--ar:<?= $aw ?>/<?= max(1, $ah) ?>" data-uso="<?= h(uso_de($p)) ?>" data-tema="<?= h((string)($p['tema'] ?? '')) ?>" data-title="<?= h($plain) ?>" data-imgs="<?= h(json_encode($imgs, JSON_UNESCAPED_SLASHES)) ?>">
-  <a class="tj-f" href="<?= h($det) ?>"<?= $tg ?> tabindex="-1" aria-hidden="true"><?php if ($hoja && isset($imgs[1])): ?><img class="atras" src="<?= h($imgs[1]) ?>" alt="" loading="lazy" decoding="async"><?php endif; ?><img src="<?= h($imgs[0]) ?>" alt="" loading="lazy" decoding="async"></a>
-  <button type="button" class="tj-v" data-zoom="<?= h($p['id']) ?>" aria-label="Ver páginas de <?= h($plain) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.8v5.4M7.8 10.5h5.4"/></svg></button>
+  <?php franja_tema($p); ?><div class="tj-w"><a class="tj-f" href="<?= h($det) ?>"<?= $tg ?> tabindex="-1" aria-hidden="true"><?php if ($hoja && isset($imgs[1])): ?><img class="atras" src="<?= h($imgs[1]) ?>" alt="" loading="lazy" decoding="async"><?php endif; ?><img src="<?= h($imgs[0]) ?>" alt="" loading="lazy" decoding="async"></a>
+  <button type="button" class="tj-v" data-zoom="<?= h($p['id']) ?>" aria-label="Ver páginas de <?= h($plain) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.8v5.4M7.8 10.5h5.4"/></svg></button></div>
   <div class="tj-t"><span class="uso"><?= h(uso_label($p)) ?></span>
     <h4><a href="<?= h($det) ?>"<?= $tg ?>><?= title_html((string)$p['title']) ?></a></h4>
     <p><?= h((string)$p['desc']) ?></p>

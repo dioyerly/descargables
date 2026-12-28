@@ -28,10 +28,11 @@ $pick = function (array $items, int $cap): array {
 $heroSets = ['agendas' => $pick($products, max(8, count($products))), 'apps' => $pick($apps, max(6, count($apps))), 'landings' => $pick($landings, max(3, count($landings))), 'micro' => $pick($micro, max(3, count($micro)))];
 /* inicio: portadas que orbitan el núcleo (una por producto, primero agendas, después apps, landings y micro apps) */
 $agendas = array_values(array_filter($products, 'en_agendas')); $mente = array_values(array_filter($products, fn($p) => !en_agendas($p)));
+$ordT = array_flip(array_keys(temas())); usort($mente, fn($a, $b) => ($ordT[$a['tema']] ?? 99) <=> ($ordT[$b['tema']] ?? 99)); // juntos los del mismo tema
 $uniCards = [];
 $uniAdd = function (array $items, string $k, string $l, int $max) use (&$uniCards): void {
     $n = 0; foreach ($items as $it) { if ($n >= $max || count($uniCards) >= 10) break; $im = $it['images'][0] ?? null; if (!$im) continue;
-        $uniCards[] = ['u' => 'uploads/' . rawurlencode($im), 't' => trim(str_replace('*', '', (string)($it['title'] ?? ''))), 'k' => $k, 'l' => $l]; $n++; }
+        $uniCards[] = ['u' => 'uploads/' . rawurlencode($im), 't' => trim(str_replace('*', '', (string)($it['title'] ?? ''))), 'k' => $k, 'l' => $k === 'cuaderno' ? (temas()[$it['tema'] ?? ''] ?? $l) : $l]; $n++; }
 };
 $uniAdd($agendas, 'agenda', 'Agenda', 4); $uniAdd($mente, 'cuaderno', 'Cuaderno', 2); $uniAdd($apps, 'app', 'App web', 2); $uniAdd($landings, 'landing', 'Landing', 1); $uniAdd($micro, 'micro', 'Micro app', 1);
 $wa = 'https://wa.me/5491126425994';
@@ -51,7 +52,7 @@ if ($ver) {
 $tabs = function () use ($SEC, $act) { foreach ($SEC as $k => $x) echo '<a href="' . h(seccion_url($k)) . '" data-sec="' . h($k) . '"' . ($k === $act ? ' class="on" aria-current="page"' : '') . '>' . h($x[1]) . '</a>'; };
 $chips = function (string $sec, array $ops) use ($act, $sub) {
     echo '<nav class="filtros" aria-label="Filtrar"><a href="' . h(seccion_url($sec)) . '" data-sub=""' . ($sub === '' || $act !== $sec ? ' class="on"' : '') . '>Todo</a>';
-    foreach ($ops as $k => $n) echo '<a href="' . h(seccion_url($sec, $k)) . '" data-sub="' . h($k) . '"' . ($act === $sec && $sub === $k ? ' class="on"' : '') . '>' . h($n) . '</a>';
+    foreach ($ops as $k => $n) echo '<a href="' . h(seccion_url($sec, $k)) . '" data-sub="' . h($k) . '"' . ($act === $sec && $sub === $k ? ' class="on"' : '') . '>' . (isset(temas()[$k]) ? '<img src="assets/img/temas/' . h($k) . '.webp" alt="" width="28" height="28">' : '') . h($n) . '</a>';
     echo '</nav>';
 };
 ?><!doctype html>
@@ -89,7 +90,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
     </div>
   </div>
   <nav class="uni-ind" aria-label="Qué vas a encontrar"><?php
-    foreach ([['agendas', 'Agendas', 'Digitales, interactivas y para imprimir'], ['mente-clara', 'Cuadernos', 'Memoria, atención, calma y ánimo'], ['apps', 'Apps web', 'Para ordenar tu negocio'], ['landings', 'Landings', 'Tu negocio en una página'], ['micro', 'Micro apps', 'Una herramienta, una tarea'], ['excels', 'Planner/Excel', 'Planillas gratis y de pago']] as [$k, $n, $t])
+    foreach ([['agendas', 'Agendas', 'Digitales, interactivas y para imprimir'], ['mente-clara', 'Cuadernos', 'Memoria, TDAH, dislexia, autismo, ansiedad y más'], ['apps', 'Apps web', 'Para ordenar tu negocio'], ['landings', 'Landings', 'Tu negocio en una página'], ['micro', 'Micro apps', 'Una herramienta, una tarea'], ['excels', 'Planner/Excel', 'Planillas gratis y de pago']] as [$k, $n, $t])
       echo '<a href="' . h(seccion_url($k)) . '" data-sec="' . $k . '"><b>' . h($n) . '</b><span>' . h($t) . '</span></a>'; ?></nav>
 </section>
 
