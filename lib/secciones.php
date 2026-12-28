@@ -22,10 +22,10 @@ function secciones_ready(): bool {
 /** Secciones con link propio: clave interna => [link, nombre en la barra, título al compartir, descripción al compartir] */
 function secciones(): array {
     return [
-        'apps' => ['apps-web', 'Apps web', 'Apps web', 'Apps que resuelven tu día a día. Probá las demos desde el celular o la computadora.'],
-        'landings' => ['landings', 'Landings', 'Landings a medida', 'Páginas de una sola pantalla para vender o presentar tu negocio. Mirá ejemplos funcionando.'],
         'agendas' => ['agendas', 'Agendas', 'Agendas e imprimibles', 'Agendas para el teléfono o la tablet, interactivas y para imprimir. Mirá las páginas por dentro.'],
         'mente-clara' => ['cuadernos', 'Cuadernos', 'Cuadernos para imprimir', 'Cuadernos de Mente Clara para imprimir en casa: memoria, TDAH, dislexia, autismo, ansiedad, ánimo y bienestar.'],
+        'apps' => ['apps-web', 'Apps web', 'Apps web', 'Apps que resuelven tu día a día. Probá las demos desde el celular o la computadora.'],
+        'landings' => ['landings', 'Landings', 'Landings a medida', 'Páginas de una sola pantalla para vender o presentar tu negocio. Mirá ejemplos funcionando.'],
         'micro' => ['micro-apps', 'Micro apps', 'Micro apps a medida', 'Calculadoras, paneles y formularios hechos para una tarea puntual de tu negocio.'],
         'excels' => ['excels', 'Planner/Excel', 'Planners y Excels', 'Planillas y planners listos para usar, gratis y de pago.'],
         'proximamente' => ['proximamente', 'Próximamente', 'Próximamente', 'Lo que estamos preparando. Dejá tu mail y te avisamos.'],

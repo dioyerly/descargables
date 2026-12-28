@@ -38,7 +38,7 @@ $wa = 'https://wa.me/5491126425994';
 $waMsg = fn(string $t) => $wa . '?text=' . rawurlencode($t);
 // Sección pedida en el link (/agendas, /cuadernos/memoria…)
 $SEC = secciones(); $ver = ''; foreach ($SEC as $k => $x) if ($x[0] === (string)($_GET['ver'] ?? '')) $ver = $k;
-$act = $ver ?: 'apps'; $sub = (string)($_GET['sub'] ?? '');
+$act = $ver ?: 'agendas'; $sub = (string)($_GET['sub'] ?? '');
 $subs = ['agendas' => array_map(fn($u) => $u[0], usos()), 'mente-clara' => temas()];
 if (!isset($subs[$act][$sub])) $sub = '';
 

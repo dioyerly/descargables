@@ -46,7 +46,7 @@ $$('[data-app]').forEach(ap=>{const fr=ap.querySelector('.vfr'),vp=ap.querySelec
 /* secciones: cada una tiene su link (/agendas, /cuadernos/memoria…). Al cambiar, cambia la dirección y se puede copiar */
 const tabsEl=$('tabs'),tl=$$('a[data-sec]',tabsEl),IDS=tl.map(a=>a.dataset.sec),URLS={},ALIAS={gratis:'excels'},TIT0=document.title;
 tl.forEach(a=>URLS[a.dataset.sec]=a.getAttribute('href'));
-let cur=(tl.find(a=>a.classList.contains('on'))||{dataset:{sec:'apps'}}).dataset.sec;
+let cur=(tl.find(a=>a.classList.contains('on'))||{dataset:{sec:'agendas'}}).dataset.sec;
 function hdrH(){const x=$('hdr');return x.classList.contains('corta')||innerWidth>860?(innerWidth>860?x.offsetHeight:tabsEl.offsetHeight):x.offsetHeight}
 function goTop(el){el=el||$('panels');const y=el.getBoundingClientRect().top+scrollY;scrollTo({top:Math.max(0,y-(innerWidth>860?$('hdr').offsetHeight:tabsEl.offsetHeight)+1),behavior:'instant'})}
 function centrar(){const a=tl.find(x=>x.classList.contains('on'));if(a)tabsEl.scrollLeft=a.offsetLeft-(tabsEl.clientWidth-a.offsetWidth)/2}
@@ -54,7 +54,7 @@ function filtrar(id,sub){const p=$(id);if(!p||!p.classList.contains('cat'))retur
   $$('.filtros a',p).forEach(a=>{const on=a.dataset.sub===(sub||'');a.classList.toggle('on',on);if(on&&a.offsetParent){const f=a.parentElement;f.scrollLeft=a.offsetLeft-(f.clientWidth-a.offsetWidth)/2}});
   $$('.tj',p).forEach(t=>{t.hidden=!!sub&&sub!==(id==='mente-clara'?t.dataset.tema:t.dataset.uso)});
   $$('.grupo',p).forEach(g=>{g.hidden=!g.querySelector('.tj:not([hidden])')})}
-function activate(id,jump,sub){if(!IDS.includes(id))id='apps';cur=id;IDS.forEach(k=>{const e=$(k);const on=k===id;if(on&&e.hidden){e.hidden=false;e.classList.remove('enter');void e.offsetWidth;if(!RM)e.classList.add('enter')}else if(!on)e.hidden=true});
+function activate(id,jump,sub){if(!IDS.includes(id))id='agendas';cur=id;IDS.forEach(k=>{const e=$(k);const on=k===id;if(on&&e.hidden){e.hidden=false;e.classList.remove('enter');void e.offsetWidth;if(!RM)e.classList.add('enter')}else if(!on)e.hidden=true});
   tl.forEach(a=>{const on=a.dataset.sec===id;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   filtrar(id,sub);centrar();if(jump)goTop()}
 function link(id,sub){const u=URLS[id]+(sub?'/'+sub:'');if(location.pathname!==u)try{history.pushState({s:id,f:sub||''},'',u)}catch(e){}
@@ -66,7 +66,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.ctr
   if(id==='agendas'&&a.closest('.promo')&&cur==='mente-clara'){goTop();return}
   if(IDS.includes(id)){activate(id,true);link(id)}else if(id==='top')scrollTo({top:0,behavior:'instant'});else{const t=$(id);if(t)scrollTo({top:t.getBoundingClientRect().top+scrollY-hdrH(),behavior:'instant'})}});
 function leer(){const p=location.pathname.replace(/\/+$/,'');for(const k of IDS){if(p===URLS[k])return[k,''];if(p.startsWith(URLS[k]+'/'))return[k,p.slice(URLS[k].length+1)]}return null}
-addEventListener('popstate',()=>{const r=leer();if(r){activate(r[0],true,r[1]);document.title=tl.find(a=>a.dataset.sec===r[0]).textContent+' · EstrategIA'}else{activate('apps',false);document.title=TIT0;scrollTo(0,0)}});
+addEventListener('popstate',()=>{const r=leer();if(r){activate(r[0],true,r[1]);document.title=tl.find(a=>a.dataset.sec===r[0]).textContent+' · EstrategIA'}else{activate('agendas',false);document.title=TIT0;scrollTo(0,0)}});
 /* “Avisame cuando esté”: guarda el mail y muestra el mensaje sin recargar la página */
 document.addEventListener('submit',function(e){var f=e.target.closest&&e.target.closest('form[data-aviso]');if(!f)return;e.preventDefault();
   var m=f.querySelector('.msg'),b=f.querySelector('button'),em=f.querySelector('input[type=email]');
