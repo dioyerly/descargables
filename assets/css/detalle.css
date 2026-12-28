@@ -104,5 +104,6 @@ body.solo{background:var(--paper)}
 .b-g{border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent);text-align:left}.b-g summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font:600 17px var(--sans)}.b-g summary small{margin:0;font-size:14px}
 .b-g summary:after{content:"+";margin-left:auto;font:400 26px/1 var(--sans)}.b-g[open] summary:after{content:"–"}
 .b-i{display:flex;flex-wrap:wrap;gap:10px 8px;align-items:center}.b-i a{display:flex;align-items:center;min-height:44px;padding:4px;border-radius:8px;text-decoration:none;color:inherit}.b-i a:hover,.b-i a:focus-visible{background:color-mix(in srgb,var(--ink) 9%,transparent)}.b-i img{display:block;max-height:34px;max-width:150px;width:auto;height:auto}
+.b-i.dib img{max-height:78px;max-width:84px}
 .b-i.gde{display:grid;grid-template-columns:repeat(3,1fr);align-items:end}.b-i.gde a{flex-direction:column}.b-i.gde img{max-height:130px;max-width:100%}.b-i.gde span{font-size:13px;line-height:1.25;margin-top:6px;text-align:center}
 .b-all{margin:14px 0 20px;min-height:46px;padding:0 18px;border-radius:99px;border:1.5px solid currentColor;background:none;color:inherit;font:600 15px var(--sans);cursor:pointer}

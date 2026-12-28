@@ -40,7 +40,7 @@ $gr = []; foreach ($items as $it) if ($it['g'] !== '') $gr[$it['g']][] = $it; ?>
 <ul class="bajar"><?php foreach ($items as $it): if ($it['g'] !== '') continue; ?><li><span><b><?= h($it['k'] === 'u' ? $it['orig'] : $corto($it['orig'])) ?></b><small><?= h($it['k'] === 'u' ? 'Se abre en otra página' : file_kind($it['orig'])) ?><?= $it['size'] ? ' · ' . h(human_size($it['size'])) : '' ?></small></span><a class="btn" href="<?= h($url($it)) ?>" aria-label="Descargar <?= h($corto($it['orig'])) ?>">Descargar</a></li><?php endforeach; ?></ul>
 <?php if ($gr): ?><h2 class="b-t">Imágenes sueltas</h2><p class="b-p">Tocá una imagen para descargarla. Bajá solo las que te gusten.</p>
 <?php foreach ($gr as $g => $its): ?><details class="b-g"<?= $g === array_key_first($gr) ? ' open' : '' ?>><summary><?= h($g) ?> <small><?= count($its) ?></small></summary>
-<div class="b-i<?= count($its) <= 12 && str_starts_with($g, 'Portada') ? ' gde' : '' ?>"><?php foreach ($its as $it): $n = $corto($it['orig']); if (str_starts_with($g, 'Portada')) $n = trim((string)preg_replace('/^.*Portada \d+ /u', '', pathinfo($it['orig'], PATHINFO_FILENAME))); ?><a href="<?= h($url($it)) ?>" title="<?= h($n) ?>"><img src="<?= h($url($it)) ?>&amp;v=1" alt="<?= h($n) ?>" loading="lazy"><?php if (str_starts_with($g, 'Portada')): ?><span><?= h($n) ?></span><?php endif; ?></a><?php endforeach; ?></div>
+<div class="b-i<?= count($its) <= 12 && str_starts_with($g, 'Portada') ? ' gde' : (preg_match('/dibujos|notas vacías/u', $g) ? ' dib' : '') ?>"><?php foreach ($its as $it): $n = $corto($it['orig']); if (str_starts_with($g, 'Portada')) $n = trim((string)preg_replace('/^.*Portada \d+ /u', '', pathinfo($it['orig'], PATHINFO_FILENAME))); ?><a href="<?= h($url($it)) ?>" title="<?= h($n) ?>"><img src="<?= h($url($it)) ?>&amp;v=1" alt="<?= h($n) ?>" loading="lazy"><?php if (str_starts_with($g, 'Portada')): ?><span><?= h($n) ?></span><?php endif; ?></a><?php endforeach; ?></div>
 <button type="button" class="b-all">Descargar las <?= count($its) ?></button></details><?php endforeach; ?>
 <script>
 document.querySelectorAll('.b-all').forEach(function(b){var t=b.textContent;b.onclick=function(){
@@ -53,7 +53,13 @@ document.querySelectorAll('.b-all').forEach(function(b){var t=b.textContent;b.on
 
 $sel = null; foreach ($items as $it) if ($it['k'] === $pick) $sel = $it;
 if (!$sel) stop('Enlace no válido.');
-if (isset($_GET['v']) && $sel['g'] !== '' && is_file($pv = PRIVATE_DIR . '/' . basename($sel['stored']))) {   // miniatura: no cuenta como descarga
+if (isset($_GET['v']) && $sel['g'] !== '' && is_file($pv = PRIVATE_DIR . '/' . basename($sel['stored']))) {
+    $th = PRIVATE_DIR . '/' . basename($sel['stored'], '.dat') . '.mini';   // versión chica, se arma una sola vez
+    if (!is_file($th) && filesize($pv) > 60000 && function_exists('imagecreatefrompng') && ($im = @imagecreatefrompng($pv))) {
+        $w = imagesx($im); $k = min(1, 320 / max($w, imagesy($im))); $c = imagecreatetruecolor($nw = max(1, (int)($w * $k)), $nh = max(1, (int)(imagesy($im) * $k)));
+        imagealphablending($c, false); imagesavealpha($c, true); imagecopyresampled($c, $im, 0, 0, 0, 0, $nw, $nh, $w, imagesy($im)); @imagepng($c, $th, 8);
+    }
+    if (is_file($th)) $pv = $th;   // miniatura: no cuenta como descarga
     header('Content-Type: image/png'); header('Content-Length: ' . filesize($pv)); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, max-age=86400'); readfile($pv); exit;
 }
 if ((int)$o['downloads'] >= $limit) stop('Llegaste al máximo de descargas. Escribinos y te ayudamos.', 410);
