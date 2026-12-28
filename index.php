@@ -81,7 +81,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
     <div class="uni-txt">
       <h1>Productos digitales para tu vida y tu negocio</h1>
       <p>Agendas y cuadernos que descargás al instante. Apps, landings y micro apps hechas a medida. Todo es digital, sin envíos físicos.</p>
-      <div class="row"><a class="btn" href="#agendas"><?= ($of = promo()) ? 'Ver agendas a ' . h(format_price($of['precio'])) : 'Ver las agendas' ?></a><a class="btn o" href="<?= h($waMsg('Hola! Quiero pedir algo a medida.')) ?>" target="_blank" rel="noopener">Pedir algo a medida</a></div>
+      <div class="row"><a class="btn" href="#agendas"><?= ($of = promo()) ? 'Ver agendas desde ' . h(format_price($of['precio'])) : 'Ver las agendas' ?></a><a class="btn o" href="<?= h($waMsg('Hola! Quiero pedir algo a medida.')) ?>" target="_blank" rel="noopener">Pedir algo a medida</a></div>
     </div>
     <div class="uni-stage" id="uni" data-cards="<?= h(json_encode($uniCards, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>" aria-label="El universo de EstrategIA: los productos orbitan alrededor del núcleo">
       <canvas class="uni-back"></canvas>
@@ -97,7 +97,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
 <div id="panels">
 
 <section id="agendas" class="panel cat" aria-label="Agendas e imprimibles"<?= $act === 'agendas' ? '' : ' hidden' ?>>
-  <div class="sechead pad"><h2>Agendas e imprimibles</h2><p>Elegí según cómo la vas a usar: en el teléfono o la tablet, en el navegador o en papel. La comprás y la descargás en el momento.</p><?php if ($of = promo()): ?><p class="pnota"><b>Oferta de las fiestas:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
+  <div class="sechead pad"><h2>Agendas e imprimibles</h2><p>Elegí según cómo la vas a usar: en el teléfono o la tablet, en el navegador o en papel. La comprás y la descargás en el momento.</p><?php if ($of = promo()): ?><p class="pnota"><b>Oferta de las fiestas:</b> agendas a <?= h(format_price($of['precio'])) ?><?php if ($of['kit'] > 0 && array_filter($agendas, fn($p) => $p['type'] === 'kit')): ?> y kits a <?= h(format_price($of['kit'])) ?><?php endif; ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
   <p class="sinenv"><b>Todo es digital.</b> No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís. <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
   <?php $chips('agendas', $subs['agendas']); ?></div>
   <div class="pad"><?php if (!$agendas): ?><p class="empty">Pronto vas a encontrar acá nuestros descargables.</p><?php endif; ?>
@@ -229,7 +229,7 @@ $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó l
 </section>
 </main>
 <?php include __DIR__ . '/lib/footer.php'; ?>
-<?php if ($products) promo_cartel(count(gratis_products()));
+<?php if ($products) promo_cartel(count(gratis_products()), (bool)array_filter($products, fn($p) => $p['type'] === 'kit'));
 guia_burbuja();
 if ($products) promo_bubble('#agendas', max(array_map(fn($p) => (int)($p['off'] ?? 0), $products))); ?>
 

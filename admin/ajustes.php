@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($act === 'promo') {
         $pr = (float)preg_replace('/\D+/', '', (string)($_POST['precio'] ?? '')); $ha = (string)($_POST['hasta'] ?? ''); $on = !empty($_POST['on']);
         if ($on && ($pr <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $ha))) flash('Para prender la oferta hacen falta el precio y la fecha.', 'err');
-        else { setting_set('promo_on', $on ? '1' : '0'); if ($pr > 0) setting_set('promo_precio', (string)(int)$pr); if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $ha)) setting_set('promo_hasta', $ha); flash($on ? 'Oferta guardada.' : 'Oferta apagada: vuelven los precios normales.'); }
+        else { setting_set('promo_on', $on ? '1' : '0'); if ($pr > 0) setting_set('promo_precio', (string)(int)$pr); setting_set('promo_precio_kit', (string)(int)preg_replace('/\D+/', '', (string)($_POST['precio_kit'] ?? ''))); if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $ha)) setting_set('promo_hasta', $ha); flash($on ? 'Oferta guardada.' : 'Oferta apagada: vuelven los precios normales.'); }
     }
     elseif ($act === 'owner_off') { mark_owner_device(false); flash('Este dispositivo vuelve a contarse en las estadísticas.'); }
     header('Location: ajustes.php'); exit;
@@ -38,9 +38,10 @@ admin_head('Ajustes'); ?>
 </div>
 <div class="card">
   <h2>Oferta en Agendas e imprimibles</h2>
-  <p class="muted" style="margin-bottom:14px">Pone todos los productos de esa pestaña a un mismo precio, con el anterior tachado, y muestra la burbuja con el moño. Al llegar la fecha se apaga sola y vuelven los precios normales, que son los que ves al editar cada producto. No toca los Excels.</p>
+  <p class="muted" style="margin-bottom:14px">Pone todos los productos de esa pestaña a un mismo precio (los kits, al suyo), con el anterior tachado, y muestra la burbuja con el moño. Al llegar la fecha se apaga sola y vuelven los precios normales, que son los que ves al editar cada producto. No toca los Excels.</p>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="promo">
     <div class="two"><label>Precio (ARS)<input name="precio" inputmode="numeric" value="<?= h(setting('promo_precio', '')) ?>" placeholder="5000"></label>
+    <label>Precio de los kits (ARS)<input name="precio_kit" inputmode="numeric" value="<?= h(setting('promo_precio_kit', '')) ?>" placeholder="9955"></label>
     <label>Hasta el día (inclusive)<input type="date" name="hasta" value="<?= h(setting('promo_hasta', '')) ?>"></label></div>
     <label class="chk"><input type="checkbox" name="on" value="1"<?= setting('promo_on', '0') === '1' ? ' checked' : '' ?>> Oferta prendida</label>
     <button class="btn" type="submit">Guardar oferta</button></form>

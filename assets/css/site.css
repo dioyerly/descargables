@@ -645,3 +645,12 @@ html:has(.guia[open]){overflow:hidden}
   .tj .franja{gap:8px;padding:7px 8px 7px 7px;min-height:80px;border-radius:12px;margin-bottom:8px}.tj .franja img{width:34px;height:34px}
   .tj .franja b{font-size:16px}.tj .franja small{font-size:12px}
 }
+/* kits */
+.ct-k{background:rgba(255,255,255,.14);border-radius:10px;padding:8px 12px;font-weight:600}.ct-k b{font-weight:800;color:#f3d27a;white-space:nowrap}
+@media(min-width:1101px){
+  #agendas .grupo[data-grupo=kits] .tj:only-child{grid-column:1/-1}
+  #agendas .grupo[data-grupo=kits] .tj:only-child .tj-w{flex-basis:32%}
+  #agendas .grupo[data-grupo=kits] .tj:only-child .tj-t{justify-content:center;max-width:820px}
+  #agendas .grupo[data-grupo=kits] .tj:only-child .tj-c{margin-top:6px}#agendas .grupo[data-grupo=kits] .tj:only-child h4{font-size:clamp(34px,3vw,56px)}
+}
+@media(max-width:1100px){#agendas .grupo[data-grupo=kits] .tj:only-child{grid-column:1/-1}}

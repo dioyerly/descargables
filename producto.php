@@ -69,8 +69,8 @@ $typeLbl = types()[$p['type']] ?? '';
   </section>
 </main>
 
-<?php guia_burbuja($p['type'] === 'excel' ? 'excel' : (!en_agendas($p) ? 'cuadernos' : (es_mc($p) ? 'telefono' : ['telefono' => 'notas', 'interactivas' => 'interactivas', 'imprimir' => 'imprimir'][uso_de($p)]))); ?>
-<?php if (promo_alcanza($p) && $sale) promo_bubble('#comprar', 0, (int)($p['off'] ?? 0)); ?>
+<?php guia_burbuja($p['type'] === 'excel' ? 'excel' : (!en_agendas($p) ? 'cuadernos' : (es_mc($p) ? 'telefono' : ['telefono' => 'notas', 'interactivas' => 'interactivas', 'imprimir' => 'imprimir', 'kits' => 'kit'][uso_de($p)]))); ?>
+<?php if (promo_alcanza($p) && $sale) promo_bubble('#comprar', 0, (int)($p['off'] ?? 0), (float)$p['price']); ?>
 <?php $footBack = true; include __DIR__ . '/lib/footer.php'; ?>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Vista ampliada"><img id="lbi" alt=""><button class="x" id="lbx" aria-label="Cerrar">✕</button><button class="pv" id="lbp" aria-label="Anterior">‹</button><button class="nx" id="lbn" aria-label="Siguiente">›</button><div class="cap" id="lbc"></div></div>

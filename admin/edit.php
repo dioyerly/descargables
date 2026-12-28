@@ -137,7 +137,7 @@ admin_head($isNew ? 'Nuevo producto' : 'Editar producto'); ?>
     <label>Cantidad de páginas<input name="pages" type="number" min="0" value="<?= (int)$p['pages'] ?>"><small>Suma al contador del inicio.</small></label>
   </div>
   <div class="two">
-    <label>Dónde va<select name="seccion"><option value="agendas">Agendas</option><option value="mente-clara"<?= ($p['seccion'] ?? '') === 'mente-clara' ? ' selected' : '' ?>>Mente Clara (los imprimibles van en Cuadernos, las digitales en Agendas)</option></select><small>En Agendas, el Tipo decide el grupo: Digital = teléfono y tablet, Imprimible y digital = interactivas, Imprimible = para imprimir. Los Excel van siempre en su pestaña.</small></label>
+    <label>Dónde va<select name="seccion"><option value="agendas">Agendas</option><option value="mente-clara"<?= ($p['seccion'] ?? '') === 'mente-clara' ? ' selected' : '' ?>>Mente Clara (los imprimibles van en Cuadernos, las digitales en Agendas)</option></select><small>En Agendas, el Tipo decide el grupo: Digital = teléfono y tablet, Imprimible y digital = interactivas, Imprimible = para imprimir, Kit = kits. Los Excel van siempre en su pestaña.</small></label>
     <label>Tema (solo Mente Clara)<select name="tema"><option value="">Sin tema</option><?php foreach (temas() as $k => $v): ?><option value="<?= h($k) ?>"<?= ($p['tema'] ?? '') === $k ? ' selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?></select></label>
   </div>
   <label>Etiquetas (hasta 4, separadas por coma)<input name="meta" value="<?= h(implode(', ', $p['meta'])) ?>" placeholder="387 páginas, A4, 365 días fechados"></label>

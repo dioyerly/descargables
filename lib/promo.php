@@ -10,7 +10,7 @@ function promo(): ?array {
     $c = null;
     $precio = (float)setting('promo_precio', '0'); $hasta = setting('promo_hasta', '');
     if (setting('promo_on', '0') !== '1' || $precio <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $hasta) || date('Y-m-d') > $hasta) return $c;
-    return $c = ['precio' => $precio, 'hasta' => $hasta, 'fecha' => promo_fecha($hasta)];
+    return $c = ['kit' => (float)setting('promo_precio_kit', '0'), 'precio' => $precio, 'hasta' => $hasta, 'fecha' => promo_fecha($hasta)];
 }
 function promo_fecha(string $ymd): string {
     $m = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -24,9 +24,11 @@ function promo_alcanza(array $p): bool {
 /** Baja el precio al de la oferta y guarda el anterior en 'antes'. Si ya costaba eso o menos, queda igual y sin precio tachado. */
 function promo_apply(array $p): array {
     $o = promo();
-    if (!$o || !promo_alcanza($p) || (float)$p['price'] <= $o['precio']) return $p;
-    $p['antes'] = (float)$p['price']; $p['price'] = $o['precio'];
-    $p['off'] = (int)floor(100 - $o['precio'] * 100 / $p['antes']);
+    if (!$o || !promo_alcanza($p)) return $p;
+    $np = ($p['type'] ?? '') === 'kit' ? $o['kit'] : $o['precio']; // los kits tienen su propio precio de oferta
+    if ($np <= 0 || (float)$p['price'] <= $np) return $p;
+    $p['antes'] = (float)$p['price']; $p['price'] = $np;
+    $p['off'] = (int)floor(100 - $np * 100 / $p['antes']);
     $p['price_usd'] = 0.0; // PayPal convierte el precio rebajado
     return $p;
 }
@@ -41,7 +43,7 @@ function price_html(array $p): string {
 }
 
 /** Burbuja flotante con moño. $max = mayor descuento; $uno = descuento del producto en su página. */
-function promo_bubble(string $href, int $max = 0, int $uno = 0): void {
+function promo_bubble(string $href, int $max = 0, int $uno = 0, float $precio = 0): void {
     $o = promo(); if (!$o) return;
     $pct = $uno > 0 ? '−' . $uno . ' %' : ($max > 0 ? 'hasta −' . $max . ' %' : ''); ?>
 <aside class="promo" id="promo" aria-label="Oferta de las fiestas">
@@ -53,7 +55,7 @@ function promo_bubble(string $href, int $max = 0, int $uno = 0): void {
       <path d="M14 9 C28 4 45 14 55 30" fill="none" stroke="#ff8b98" stroke-width="2.4" stroke-linecap="round" opacity=".75"/><path d="M106 9 C92 4 75 14 65 30" fill="none" stroke="#ff8b98" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>
       <rect x="50" y="25" width="20" height="21" rx="8" fill="#e8384f"/><path d="M55 29 V42" stroke="#ff9aa6" stroke-width="2.2" stroke-linecap="round"/>
     </svg>
-    <span class="bola"><small>Fin de año</small><b><?= h(format_price($o['precio'])) ?></b><?php if ($pct !== ''): ?><i><?= h($pct) ?></i><?php endif; ?></span>
+    <span class="bola"><small><?= $precio > 0 ? 'Fin de año' : 'Ofertas desde' ?></small><b><?= h(format_price($precio > 0 ? $precio : $o['precio'])) ?></b><?php if ($pct !== ''): ?><i><?= h($pct) ?></i><?php endif; ?></span>
     <span class="vh">Agendas e imprimibles, hasta el <?= h($o['fecha']) ?></span>
   </a>
   <button type="button" aria-label="Cerrar la oferta">×</button>
@@ -71,14 +73,15 @@ function redes_btn(string $cls = ''): void { ?>
 <?php }
 
 /** Cartel de bienvenida: sale una vez por visita mientras dure la oferta (se apaga junto con ella). */
-function promo_cartel(int $gratis): void {
+function promo_cartel(int $gratis, bool $kits = false): void {
     $o = promo(); if (!$o) return; ?>
 <dialog class="cartel" id="cartel" aria-labelledby="cartel-t">
   <button type="button" class="ct-x" aria-label="Cerrar">×</button>
   <div class="ct-o">
     <svg class="ct-m" viewBox="0 0 120 78" aria-hidden="true"><path d="M52 40 C44 54 34 64 24 74 L38 71 L42 78 C52 66 58 54 61 42 Z" fill="#a3152f"/><path d="M68 40 C76 54 86 64 96 74 L82 71 L78 78 C68 66 62 54 59 42 Z" fill="#b81a36"/><path d="M58 34 C44 8 16 0 7 11 C-2 23 12 46 58 38 Z" fill="#d7263d"/><path d="M62 34 C76 8 104 0 113 11 C122 23 108 46 62 38 Z" fill="#d7263d"/><path d="M56 35 C44 18 26 12 18 17 C13 25 28 37 56 36 Z" fill="#8f1027"/><path d="M64 35 C76 18 94 12 102 17 C107 25 92 37 64 36 Z" fill="#8f1027"/><rect x="50" y="25" width="20" height="21" rx="8" fill="#e8384f"/></svg>
     <p>Oferta de Navidad y fin de año</p>
-    <h2 id="cartel-t">Todas las agendas y cuadernos <span>a <?= h(format_price($o['precio'])) ?></span></h2>
+    <h2 id="cartel-t">Agendas y cuadernos <span>a <?= h(format_price($o['precio'])) ?></span></h2>
+    <?php if ($o['kit'] > 0 && $kits): ?><p class="ct-k">Kits digital + para imprimir: <b><?= h(format_price($o['kit'])) ?></b></p><?php endif; ?>
     <p>Hasta el <?= h($o['fecha']) ?>. Son archivos digitales: no enviamos ningún producto físico.</p>
     <a class="btn" href="<?= h(seccion_url('agendas')) ?>" data-sec="agendas" data-trk="click:Cartel · Ver agendas">Ver las agendas</a>
   </div>

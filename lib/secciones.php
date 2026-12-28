@@ -33,6 +33,7 @@ function secciones(): array {
 }
 function usos(): array {
     return [
+        'kits' => ['Kits', 'Kits: digital + para imprimir', 'Todo junto en una sola compra: la agenda para la tablet o el celular, la agenda para imprimir y el manual de uso.'],
         'telefono' => ['Teléfono y tablet', 'Para el teléfono o la tablet', 'Un PDF con botones. Lo abrís en una app de notas y escribís con el lápiz, el dedo o el teclado.'],
         'interactivas' => ['Interactivas', 'Interactivas, en el navegador', 'Se abren en el navegador y se completan ahí. También podés imprimir las hojas que quieras.'],
         'imprimir' => ['Para imprimir', 'Para imprimir', 'Imprimís en casa las hojas que necesites, las veces que quieras.'],
@@ -54,7 +55,7 @@ function franja_tema(array $p): void {
 <div class="franja t-<?= h($t) ?>"><img src="<?= h(base_path()) ?>/assets/img/temas/<?= h($t) ?>.webp" alt="" width="44" height="44"><span><b><?= h(temas()[$t]) ?></b><?php if ($q !== ''): ?><small><?= h($q) ?></small><?php endif; ?></span></div>
 <?php }
 /** Las agendas de Mente Clara van en Agendas, en su propio grupo; sus cuadernos van en Cuadernos. */
-function uso_de(array $p): string { return en_agendas($p) && es_mc($p) ? 'mente-clara' : ['digital' => 'telefono', 'both' => 'interactivas'][$p['type'] ?? ''] ?? 'imprimir'; }
+function uso_de(array $p): string { return en_agendas($p) && es_mc($p) ? 'mente-clara' : ['digital' => 'telefono', 'both' => 'interactivas', 'kit' => 'kits'][$p['type'] ?? ''] ?? 'imprimir'; }
 function es_mc(array $p): bool { return ($p['seccion'] ?? '') === 'mente-clara'; }
 function en_agendas(array $p): bool { return !es_mc($p) || ($p['type'] ?? '') === 'digital'; }
 function seccion_url(string $k, string $sub = ''): string { return base_path() . '/' . (secciones()[$k][0] ?? 'agendas') . ($sub !== '' ? '/' . $sub : ''); }
@@ -62,13 +63,14 @@ function seccion_url(string $k, string $sub = ''): string { return base_path() .
 /** Cómo se usa, en una etiqueta corta */
 function uso_label(array $p): string {
     if (es_mc($p)) return $p['type'] === 'digital' ? 'Teléfono y tablet' : ($p['type'] === 'both' ? 'Pantalla o impreso' : 'Para imprimir');
-    return ['telefono' => 'Teléfono y tablet', 'interactivas' => 'Navegador o impresa', 'imprimir' => 'Para imprimir'][uso_de($p)] ?? 'Teléfono y tablet';
+    return ['kits' => 'Kit: digital + para imprimir', 'telefono' => 'Teléfono y tablet', 'interactivas' => 'Navegador o impresa', 'imprimir' => 'Para imprimir'][uso_de($p)] ?? 'Teléfono y tablet';
 }
 /** Datos claros para la ficha: cómo se usa y qué archivos llegan */
 function ficha_uso(array $p): array {
     $k = array_values(array_unique(array_map(fn($f) => strtolower(pathinfo((string)$f['orig'], PATHINFO_EXTENSION)), $p['files'])));
     $html = in_array('html', $k, true);
     $como = match (true) {
+        $p['type'] === 'kit' => 'En la tablet o el celular con una app de notas, y en papel: la imprimís en casa o en una librería.',
         $p['type'] === 'digital' => 'En el teléfono o la tablet, con una app de notas que abra PDF.',
         $p['type'] === 'both' && !es_mc($p) => 'En el navegador del celular, la tablet o la computadora. También se imprime.',
         $p['type'] === 'both' => 'En pantalla, tocando las pestañas, o en papel.',
@@ -77,6 +79,7 @@ function ficha_uso(array $p): array {
     };
     $n = count($p['files']);
     $arch = $n ? ($n === 1 ? '1 archivo' : $n . ' archivos') . ': ' . implode(' + ', array_unique(array_map(fn($f) => file_kind((string)$f['orig']), $p['files']))) : '';
+    if ($p['type'] === 'kit') $arch = $n . ' archivos: ' . implode(', ', array_map(fn($f) => trim(preg_replace('/^.* - /u', '', pathinfo((string)$f['orig'], PATHINFO_FILENAME))), $p['files']));
     return ['Cómo se usa' => $como, 'Qué recibís' => $arch, 'Cuándo llega' => 'Al instante, y también a tu email.', 'Envío' => 'No hay. Es un archivo digital: no te llega nada a tu casa.'];
 }
 
