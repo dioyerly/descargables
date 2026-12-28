@@ -54,3 +54,6 @@ body.solo{background:var(--paper)}
 
 .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none!important}
 .buy .soon{margin-top:14px}
+/* en el teléfono la lista «Qué incluye» quedaba escondida (se oculta solo en el catálogo) */
+.dinfo .feats{display:grid!important}
+body.det .sfoot,body.det .sfoot a{color:var(--fg2)}
