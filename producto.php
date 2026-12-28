@@ -52,6 +52,7 @@ $typeLbl = types()[$p['type']] ?? '';
         <input type="hidden" name="slug" value="<?= h($p['id']) ?>">
         <input type="text" name="web" value="" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
         <label>Tu email<input type="email" name="email" required maxlength="190" placeholder="nombre@correo.com" autocomplete="email"><small>Ahí te mandamos el enlace de descarga.</small></label>
+        <?php modelos_html($p); ?>
         <?php sumar_html($rel['sumar'], es_mc($p) ? 'Armá tu kit: sumalo a esta compra' : 'Sumalo a esta compra'); ?>
         <?php if (mp_configured()): ?><button class="btn big" type="submit" name="metodo" value="mp" data-base-ars="<?= h((string)(float)$p['price']) ?>">Comprar · <?= h(format_price($p['price'])) ?></button><?php endif; ?>
         <?php if (pp_available($p)): ?><button class="btn <?= mp_configured() ? 'o ' : 'big' ?>" type="submit" name="metodo" value="paypal" data-base-usd="<?= h((string)pp_usd_amount($p)) ?>" style="margin-top:10px;width:100%"><?= mp_configured() ? 'Pagar desde el exterior · USD ' . h(number_format(pp_usd_amount($p), 2)) . ' (PayPal)' : 'Comprar · USD ' . h(number_format(pp_usd_amount($p), 2)) . ' (PayPal)' ?></button><small>¿Tu tarjeta es de otro país? Pagá en dólares con PayPal: tarjeta internacional o cuenta PayPal.</small><?php endif; ?>

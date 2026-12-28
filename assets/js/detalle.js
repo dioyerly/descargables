@@ -16,5 +16,7 @@ if(imgs.length<2){$('lbn').style.display='none';$('lbp').style.display='none'}
 (function(){const c=[].slice.call(document.querySelectorAll('.su input'));if(!c.length)return;const mp=document.querySelector('[data-base-ars]'),pp=document.querySelector('[data-base-usd]'),pt=pp?pp.textContent:'',base=+document.body.dataset.price;
 function t(){let a=base,u=pp?+pp.dataset.baseUsd:0,n=0;c.forEach(x=>{if(x.checked){a+=+x.dataset.ars;u+=+x.dataset.usd;n++}});
 if(mp)mp.textContent='Comprar'+(n?' los '+(n+1):'')+' · $ '+a.toLocaleString('es-AR');if(pp)pp.textContent=pt.replace(/USD [\d.,]+/,'USD '+u.toFixed(2));document.body.dataset.price=a}
-c.forEach(x=>x.addEventListener('change',t));t()})();
+c.forEach(x=>x.addEventListener('change',t));t();
+/* si suma algo que viene en varios colores, tiene que elegir uno */
+document.querySelectorAll('.su select').forEach(s=>{const k=s.closest('.su').querySelector('input');s.addEventListener('change',()=>{if(s.value&&!k.checked){k.checked=true;t()}});k.addEventListener('change',()=>{s.required=k.checked});s.addEventListener('change',()=>{s.required=k.checked})})})();
 })();

@@ -15,10 +15,14 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) $fail
 $st = db()->prepare("SELECT COUNT(*) FROM orders WHERE ip=? AND created_at > (NOW() - INTERVAL 1 HOUR)");
 $st->execute([substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 45)]);
 if ((int)$st->fetchColumn() >= 15) $fail('Demasiados intentos. Probá de nuevo en un rato.');
+$p = con_modelo($p, (string)(is_string($_POST['modelo'] ?? null) ? $_POST['modelo'] : ''));
+if (!$p) $fail('Elegí un color antes de comprar.');
 $mas = [];
 foreach (array_slice(array_unique(array_filter((array)($_POST['mas'] ?? []), 'is_string')), 0, 3) as $s) {   // lo que sumó a la misma compra
     $o = find_product(tienda_products(), $s);
     if (!$o || $o['id'] === $p['id'] || !$o['visible'] || !product_for_sale($o)) $fail('Uno de los productos que sumaste ya no está a la venta. No se hizo ningún cobro.');
+    $o = con_modelo($o, (string)(is_string($_POST['modelo_de'][$s] ?? null) ? $_POST['modelo_de'][$s] : ''));
+    if (!$o) $fail('Elegí el color de lo que sumaste a la compra.');
     if (!kit_incluye($p, $o)) $mas[] = $o;
 }
 $p = compra_junta($p, $mas);

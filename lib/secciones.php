@@ -65,6 +65,7 @@ function seccion_url(string $k, string $sub = ''): string { return base_path() .
 /** Cómo se usa, en una etiqueta corta */
 function uso_label(array $p): string {
     if (es_mc($p)) return $p['type'] === 'digital' ? 'Teléfono y tablet' : ($p['type'] === 'both' ? 'Pantalla o impreso' : 'Para imprimir');
+    if ($p['type'] === 'digital' && kit_papel($p)) return 'Digital y para imprimir';
     return ['kits' => kit_papel($p) ? 'Kit: digital + para imprimir' : 'Kit digital, con extras', 'telefono' => 'Teléfono y tablet', 'interactivas' => 'Navegador o impresa', 'imprimir' => 'Para imprimir'][uso_de($p)] ?? 'Teléfono y tablet';
 }
 /** Datos claros para la ficha: cómo se usa y qué archivos llegan */
@@ -74,6 +75,7 @@ function ficha_uso(array $p): array {
     $como = match (true) {
         $p['type'] === 'kit' && !kit_papel($p) => 'En la tablet o el celular con una app de notas, o en la computadora con un lector de PDF. Está pensada para pantalla, no para imprimir.',
         $p['type'] === 'kit' => 'En la tablet o el celular con una app de notas, y en papel: la imprimís en casa o en una librería.',
+        $p['type'] === 'digital' && kit_papel($p) => 'En la tablet, el teléfono o la computadora, y en papel: la imprimís en casa o en una librería.',
         $p['type'] === 'digital' => 'En el teléfono o la tablet, con una app de notas que abra PDF.',
         $p['type'] === 'both' && !es_mc($p) => 'En el navegador del celular, la tablet o la computadora. También se imprime.',
         $p['type'] === 'both' => 'En pantalla, tocando las pestañas, o en papel.',
@@ -82,6 +84,10 @@ function ficha_uso(array $p): array {
     };
     $n = count($p['files']);
     $arch = $n ? ($n === 1 ? '1 archivo' : $n . ' archivos') . ': ' . implode(' + ', array_unique(array_map(fn($f) => file_kind((string)$f['orig']), $p['files']))) : '';
+    if ($mo = function_exists('modelos') ? modelos($p) : []) {
+        $su = array_filter($p['files'], fn($f) => ($f['v'] ?? '') === $mo[0]);
+        $arch = 'El color que elijas, en ' . count($su) . ' PDF: ' . implode(' y ', array_map(fn($f) => trim(preg_replace('/^.*?, /u', '', pathinfo((string)$f['orig'], PATHINFO_FILENAME))), $su)) . '.';
+    }
     if ($p['type'] === 'kit') {
         $su = array_filter($p['files'], fn($f) => empty($f['g'])); $im = [];
         foreach ($p['files'] as $f) if (!empty($f['g'])) { $g = mb_strtolower(explode(':', (string)$f['g'])[0]); $im[$g] = ($im[$g] ?? 0) + 1; }

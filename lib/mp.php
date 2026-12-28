@@ -25,7 +25,7 @@ function mp_start_checkout(array $p, string $email): string {
     $back = site_url('gracias.php?o=' . $code);
     $pref = mp_api('POST', '/checkout/preferences', [
         'items' => array_map(fn($x) => [
-            'id' => $x['id'], 'title' => titulo_plano($x), 'description' => 'Producto digital descargable',
+            'id' => $x['id'], 'title' => titulo_compra($x), 'description' => 'Producto digital descargable',
             'quantity' => 1, 'currency_id' => 'ARS', 'unit_price' => (float)$x['price'],
         ], $p['junta'] ?? [$p]),
         'payer' => ['email' => $email],

@@ -18,15 +18,15 @@ if ($o['expires_at'] && strtotime((string)$o['expires_at']) < time()) stop('Este
 
 $prods = [$o + ['t' => $o['product_title']]];   // el producto comprado y los que sumó a la misma compra
 if ($jt = order_junta($o)) {
-    $prods[0]['t'] = $jt[0]['t'];
+    $prods[0]['t'] = $jt[0]['t']; $prods[0]['v'] = (string)($jt[0]['v'] ?? '');
     $q = db()->prepare('SELECT file_name, file_orig, files, ext_url FROM products WHERE id=?');
-    foreach (array_slice($jt, 1) as $x) { $q->execute([(int)$x['id']]); if ($r = $q->fetch()) $prods[] = $r + ['t' => $x['t']]; }
+    foreach (array_slice($jt, 1) as $x) { $q->execute([(int)$x['id']]); if ($r = $q->fetch()) $prods[] = $r + ['t' => $x['t'], 'v' => (string)($x['v'] ?? '')]; }
 }
 $items = [];   // lo que se puede descargar: archivos + link externo
 foreach ($prods as $n => $r) {
     $files = ($d = json_decode((string)$r['files'], true)) && is_array($d) ? $d : []; $pre = $n ? 's' . $n : '';
     if (!$files && $r['file_name'] !== '') $files = [['stored' => $r['file_name'], 'orig' => $r['file_orig'], 'size' => 0]];
-    foreach ($files as $i => $fl) $items[] = ['k' => $pre . 'f' . $i, 'p' => $n, 'orig' => $fl['orig'] ?: 'descarga', 'stored' => $fl['stored'], 'size' => (int)($fl['size'] ?? 0), 'g' => (string)($fl['g'] ?? '')];
+    foreach ($files as $i => $fl) if (empty($fl['v']) || ($r['v'] ?? '') === '' || $fl['v'] === $r['v']) $items[] = ['k' => $pre . 'f' . $i, 'p' => $n, 'orig' => $fl['orig'] ?: 'descarga', 'stored' => $fl['stored'], 'size' => (int)($fl['size'] ?? 0), 'g' => (string)($fl['g'] ?? '')];
     if ($r['ext_url'] !== '' && safe_url($r['ext_url'])) $items[] = ['k' => $pre . 'u', 'p' => $n, 'orig' => 'Enlace de descarga', 'stored' => '', 'size' => 0, 'g' => '', 'url' => $r['ext_url']];
 }
 if (!$items) stop('El archivo no está disponible. Escribinos y lo resolvemos.', 500);
@@ -45,7 +45,7 @@ if ($pick === '') {   // varios archivos: lista de descarga
 <?php $corto = fn(string $o): string => trim((string)preg_replace('/^.* - /u', '', pathinfo($o, PATHINFO_FILENAME)));
 $url = fn(array $it): string => $B . '/descargar.php?t=' . $t . '&f=' . $it['k'];
 $hayGr = false; foreach ($prods as $n => $r): $gr = []; $suy = array_filter($items, fn($x) => $x['p'] === $n); foreach ($suy as $it) if ($it['g'] !== '') { $gr[$it['g']][] = $it; $hayGr = true; }
-if (count($prods) > 1): ?><h2 class="b-t"><?= h($r['t']) ?></h2><?php endif; ?>
+if (count($prods) > 1): ?><h2 class="b-t"><?= h($r['t'] . (!empty($r['v']) ? ' (' . $r['v'] . ')' : '')) ?></h2><?php endif; ?>
 <ul class="bajar"><?php foreach ($suy as $it): if ($it['g'] !== '') continue; ?><li><span><b><?= h(isset($it['url']) ? $it['orig'] : $corto($it['orig'])) ?></b><small><?= h(isset($it['url']) ? 'Se abre en otra página' : file_kind($it['orig'])) ?><?= $it['size'] ? ' · ' . h(human_size($it['size'])) : '' ?></small></span><a class="btn" href="<?= h($url($it)) ?>" aria-label="Descargar <?= h($corto($it['orig'])) ?>">Descargar</a></li><?php endforeach; ?></ul>
 <?php if ($gr): ?><h2 class="b-t">Imágenes sueltas</h2><p class="b-p">Tocá una imagen para descargarla. Bajá solo las que te gusten.</p>
 <?php foreach ($gr as $g => $its): ?><details class="b-g"<?= $g === array_key_first($gr) ? ' open' : '' ?>><summary><?= h($g) ?> <small><?= count($its) ?></small></summary>

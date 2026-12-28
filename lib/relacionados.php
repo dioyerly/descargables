@@ -4,6 +4,16 @@ declare(strict_types=1);
 // Sale solo del tema, el tipo y la sección: un producto nuevo entra sin tocar nada.
 
 function titulo_plano(array $p): string { return trim(strip_tags(str_replace('*', '', (string)$p['title']))); }
+/** Modelos o colores para elegir uno (salen de los archivos con 'v'). Vacío = el producto no tiene modelos. */
+function modelos(array $p): array { return array_values(array_unique(array_filter(array_map(fn($f) => (string)($f['v'] ?? ''), (array)$p['files'])))); }
+/** Nombre para el pedido: con el color elegido */
+function titulo_compra(array $p): string { return titulo_plano($p) . (!empty($p['modelo']) ? ' (' . $p['modelo'] . ')' : ''); }
+/** Deja el producto con el color elegido. null = tiene colores y no eligió uno válido. */
+function con_modelo(array $p, string $m): ?array {
+    if (!($l = modelos($p))) return $p;
+    if (!in_array($m, $l, true)) return null;
+    $p['modelo'] = $m; return $p;
+}
 /** «kit-nacar-2027» y «agenda-nacar-2027» son la misma familia */
 function familia(array $p): string { return (string)preg_replace(['/^(agenda|kit)-/', '/-20\d\d.*$/'], '', (string)$p['id']); }
 /** ¿Uno de los dos es el kit que ya trae al otro? */
@@ -46,11 +56,11 @@ function relacionados(array $p, array $todos): array {
 
 /** Junta varios productos en una sola compra: suma los precios de hoy, sin tocar el de cada uno. */
 function compra_junta(array $p, array $mas): array {
-    if (!$mas) return $p;
+    if (!$mas && empty($p['modelo'])) return $p;
     $c = $p; $it = array_merge([$p], $mas);
     $c['price'] = array_sum(array_map(fn($x) => (float)$x['price'], $it));
     $c['price_usd'] = round(array_sum(array_map('pp_usd_amount', $it)), 2);
-    $c['title'] = mb_substr(implode(' + ', array_map('titulo_plano', $it)), 0, 160);
+    $c['title'] = mb_substr(implode(' + ', array_map('titulo_compra', $it)), 0, 160);
     $c['junta'] = $it;
     return $c;
 }
@@ -62,7 +72,7 @@ function orders_junta_ready(): void {
 function order_junta_save(string $code, array $p, bool $usd = false): void {
     if (empty($p['junta'])) return;
     orders_junta_ready();
-    $d = array_map(fn($x) => ['id' => (int)$x['pk'], 't' => titulo_plano($x), 'm' => $usd ? pp_usd_amount($x) : (float)$x['price']], $p['junta']);
+    $d = array_map(fn($x) => ['id' => (int)$x['pk'], 't' => titulo_plano($x), 'v' => (string)($x['modelo'] ?? ''), 'm' => $usd ? pp_usd_amount($x) : (float)$x['price']], $p['junta']);
     db()->prepare('UPDATE orders SET junta=? WHERE code=?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $code]);
 }
 function order_junta(array $o): array { $j = json_decode((string)($o['junta'] ?? ''), true); return is_array($j) ? $j : []; }
@@ -77,12 +87,20 @@ function ventas_por_producto(string $from): array {
     return $r;
 }
 
+/** Dentro del formulario de compra: elegir un color. Usa la foto uploads/<slug>-<color>.webp si existe. */
+function modelos_html(array $p): void {
+    if (!($l = modelos($p))) return; ?>
+<fieldset class="modelos"><legend>Elegí tu color</legend><p>Comprás uno. Recibís solo el que elijas.</p><div>
+<?php foreach ($l as $x): $f = $p['id'] . '-' . slugify($x) . '.webp'; ?><label><input type="radio" name="modelo" value="<?= h($x) ?>" required><?php if (is_file(UPLOAD_DIR . '/' . $f)): ?><img src="<?= h(base_path()) ?>/uploads/<?= h($f) ?>" alt="" width="130" height="190"><?php endif; ?><span><?= h($x) ?></span></label>
+<?php endforeach; ?></div></fieldset>
+<?php }
+
 /** Dentro del formulario de compra: productos para sumar, con casilla */
 function sumar_html(array $items, string $titulo): void {
     if (!$items) return; ?>
 <fieldset class="sumar"><legend><?= h($titulo) ?></legend>
 <?php foreach ($items as $o): ?><label class="su"><input type="checkbox" name="mas[]" value="<?= h($o['id']) ?>" data-ars="<?= h((string)(float)$o['price']) ?>" data-usd="<?= h((string)pp_usd_amount($o)) ?>">
-<img src="<?= h(base_path()) ?>/uploads/<?= h(rawurlencode($o['images'][0])) ?>" alt="" width="60" height="60" loading="lazy"><span><b><?= h(titulo_plano($o)) ?></b><small><?= h(uso_label($o)) ?></small></span><em>+ <?= h(format_price((float)$o['price'])) ?></em></label>
+<img src="<?= h(base_path()) ?>/uploads/<?= h(rawurlencode($o['images'][0])) ?>" alt="" width="60" height="60" loading="lazy"><span><b><?= h(titulo_plano($o)) ?></b><small><?= h(uso_label($o)) ?></small><?php if ($mo = modelos($o)): ?><select name="modelo_de[<?= h($o['id']) ?>]" aria-label="Color de <?= h(titulo_plano($o)) ?>"><option value="">Elegí el color</option><?php foreach ($mo as $x): ?><option><?= h($x) ?></option><?php endforeach; ?></select><?php endif; ?></span><em>+ <?= h(format_price((float)$o['price'])) ?></em></label>
 <?php endforeach; ?></fieldset>
 <?php }
 
