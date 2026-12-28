@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/lib/bootstrap.php';
 gratis_ready(); // agrega la tabla de códigos y la marca «gratis» si faltan (no borra nada)
-$allProducts = load_products();
+$allProducts = tienda_products();
 $products = array_values(array_filter($allProducts, fn($p) => !empty($p['visible']) && !empty($p['images']) && empty($p['gratis']) && ($p['type'] ?? '') !== 'excel'));
 // Pestaña Excels: los gratis (se entregan con código) y los de pago (tipo Excel), mezclados por orden
 $excelList = array_merge(
@@ -74,7 +74,7 @@ $waMsg = fn(string $t) => $wa . '?text=' . rawurlencode($t);
 <div id="panels">
 
 <section id="agendas" class="panel" hidden aria-label="Agendas e imprimibles">
-<div class="sechead pad"><div class="wrap"><div class="k" style="color:var(--acc)">01 · Agendas e imprimibles</div><h2>Papel bonito, <span class="serif">listo para usar.</span></h2><p>Agendas y planners para imprimir en casa o usar en tu tablet. Mirá las páginas por dentro y elegí la tuya.</p></div></div>
+<div class="sechead pad"><div class="wrap"><div class="k" style="color:var(--acc)">01 · Agendas e imprimibles</div><h2>Papel bonito, <span class="serif">listo para usar.</span></h2><p>Agendas y planners para imprimir en casa o usar en tu tablet. Mirá las páginas por dentro y elegí la tuya.</p><?php if ($of = promo()): ?><p class="pnota"><b>Fin de año:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?></div></div>
 <div id="catalogo">
 <div id="prods">
 <?php if (!$products): ?><p class="empty">Pronto vas a encontrar acá nuestros descargables.</p><?php endif; ?>
@@ -92,14 +92,14 @@ $waMsg = fn(string $t) => $wa . '?text=' . rawurlencode($t);
 <section class="prod" data-type="<?= h($p['type'] ?? 'print') ?>" id="p-<?= h($p['id']) ?>" aria-label="<?= h($plain) ?>" data-title="<?= h($plain) ?>" data-imgs="<?= h(json_encode($imgs, JSON_UNESCAPED_SLASHES)) ?>">
  <div class="pst" style="<?= h($style) ?>"><div class="pbg"></div>
   <div class="info"><div class="k"><?= h($p['kicker'] ?? '') ?></div><h2><?= title_html((string)$p['title']) ?></h2><p><?= h($p['desc'] ?? '') ?></p>
-   <?php if ($p['price'] > 0): ?><div class="pprice"><?= h(format_price($p['price'])) ?></div><?php endif; ?>
+   <?php if ($p['price'] > 0): ?><div class="pprice"><?= price_html($p) ?></div><?php endif; ?>
    <?php if (!empty($p['meta'])): ?><div class="meta"><?php foreach ($p['meta'] as $m): ?><span><?= h($m) ?></span><?php endforeach; ?></div><?php endif; ?>
    <?php if (!empty($p['feats'])): ?><ul class="feats"><?php foreach ($p['feats'] as $f): ?><li><?= h($f) ?></li><?php endforeach; ?></ul><?php endif; ?>
    <div class="row">
     <a class="btn" href="<?= h($detail) ?>"<?= $ext ? ' target="_blank" rel="noopener"' : '' ?>>Ver detalle <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <button class="btn o" data-zoom="<?= h($p['id']) ?>">Ver páginas</button></div></div>
   <div class="fan">
-   <?php foreach ($imgs as $i => $src): ?><div class="pg<?= $wide ? ' land' : '' ?>" style="--ar:<?= h($ar) ?>;background-image:url('<?= h($src) ?>')" data-i="<?= $i ?>" data-p="<?= h($p['id']) ?>" role="button" tabindex="0" aria-label="Ampliar página <?= $i + 1 ?>"></div><?php endforeach; ?>
+   <?php foreach ($imgs as $i => $src): ?><div class="pg<?= $wide ? ' land' : '' ?>" style="--ar:<?= h($ar) ?>" data-bg="<?= h($src) ?>" data-i="<?= $i ?>" data-p="<?= h($p['id']) ?>" role="button" tabindex="0" aria-label="Ampliar página <?= $i + 1 ?>"></div><?php endforeach; ?>
    <div class="dots"><?php foreach ($imgs as $_): ?><i></i><?php endforeach; ?></div></div>
  </div>
 </section>
@@ -225,6 +225,7 @@ $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó l
     <?php include __DIR__ . '/lib/footer.php'; ?></div>
 </section>
 </main>
+<?php if ($products) promo_bubble('#agendas', max(array_map(fn($p) => (int)($p['off'] ?? 0), $products))); ?>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Vista ampliada"><img id="lbi" alt=""><button class="x" id="lbx" aria-label="Cerrar">✕</button><button class="pv" id="lbp" aria-label="Anterior">‹</button><button class="nx" id="lbn" aria-label="Siguiente">›</button><div class="cap" id="lbc"></div></div>
 <script src="assets/js/site.js?v=<?= $v ?>" defer></script>

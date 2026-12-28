@@ -11,7 +11,7 @@ function setW2(i){if(i===w2i)return;w2i=i;w2.forEach((w,k)=>w.classList.toggle('
 if(words.length&&!RM)setInterval(()=>{if(scrollY<innerHeight*.15)setWord((wi+1)%words.length)},2200);
 /* productos: las páginas se reparten con el scroll */
 function fans(){const M=innerWidth<=860;
-  $$('.prod').forEach(sec=>{if(sec.classList.contains('hide')||!sec.offsetParent)return;const r=sec.getBoundingClientRect();if(r.bottom<-50||r.top>innerHeight*1.1)return;
+  $$('.prod').forEach(sec=>{if(sec.classList.contains('hide')||!sec.offsetParent)return;const r=sec.getBoundingClientRect();if(!sec.dataset.ok&&r.top<innerHeight*2.5&&r.bottom>-innerHeight){sec.dataset.ok='1';$$('.pg',sec).forEach(e=>{e.style.backgroundImage=`url('${e.dataset.bg}')`})}if(r.bottom<-50||r.top>innerHeight*1.1)return;
     const p=cl(-r.top/(r.height-innerHeight));const pgs=$$('.pg',sec);const n=pgs.length;const fan=sec.querySelector('.fan');const fw=fan.clientWidth;
     const open=ss(0,.3,p);const act=Math.min(n-1,Math.floor(ss(.3,.95,p)*n*.999));
     pgs.forEach((e,i)=>{const spread=M?fw*.24:fw*.28;const off=i-act;

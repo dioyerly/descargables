@@ -22,6 +22,7 @@ require_once __DIR__ . '/paypal.php';
 require_once __DIR__ . '/showcase.php';
 require_once __DIR__ . '/extras.php';
 require_once __DIR__ . '/gratis.php';
+require_once __DIR__ . '/promo.php';
 
 function h(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 

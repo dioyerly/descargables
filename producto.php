@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/lib/bootstrap.php';
 $slug = (string)($_GET['s'] ?? '');
-$p = find_product(load_products(), $slug);
+$p = find_product(tienda_products(), $slug);
 if (!$p || !$p['visible'] || !$p['images']) { http_response_code(404); $nf = true; }
 if ($p && !empty($p['landing']) && safe_url((string)$p['landing'])) { header('Location: ' . $p['landing'], true, 302); exit; }
 $v = (string)@filemtime(__DIR__ . '/assets/js/site.js'); $B = base_path();
@@ -39,7 +39,7 @@ $typeLbl = types()[$p['type']] ?? '';
   <section class="dinfo">
     <div class="k" style="color:var(--tag)"><?= h($p['kicker'] ?: $typeLbl) ?></div>
     <h1><?= title_html((string)$p['title']) ?></h1>
-    <?php if ($p['price'] > 0): ?><div class="price"><?= h(format_price($p['price'])) ?><small>ARS · pago único</small></div><?php endif; ?>
+    <?php if ($p['price'] > 0): ?><div class="price"><?= price_html($p) ?><small>ARS · pago único<?php if (!empty($p['antes'])): ?> · Oferta de fin de año hasta el <?= h(promo()['fecha']) ?><?php endif; ?></small></div><?php endif; ?>
     <?php if ($p['meta']): ?><div class="meta"><?php foreach ($p['meta'] as $m): ?><span><?= h($m) ?></span><?php endforeach; ?></div><?php endif; ?>
     <p class="lead"><?= h($p['desc']) ?></p>
     <?php foreach ($paras as $para): ?><p class="body"><?= nl2br(h($para)) ?></p><?php endforeach; ?>
@@ -65,6 +65,7 @@ $typeLbl = types()[$p['type']] ?? '';
   </section>
 </main>
 
+<?php if (promo_alcanza($p) && $sale) promo_bubble('#comprar', 0, (int)($p['off'] ?? 0)); ?>
 <?php $footBack = true; include __DIR__ . '/lib/footer.php'; ?>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Vista ampliada"><img id="lbi" alt=""><button class="x" id="lbx" aria-label="Cerrar">✕</button><button class="pv" id="lbp" aria-label="Anterior">‹</button><button class="nx" id="lbn" aria-label="Siguiente">›</button><div class="cap" id="lbc"></div></div>

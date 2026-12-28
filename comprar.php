@@ -8,7 +8,7 @@ $back = product_url($slug);
 $fail = function (string $m) use ($back) { header('Location: ' . $back . '?err=' . rawurlencode($m) . '#comprar'); exit; };
 if (!empty($_POST['web'])) exit; // trampa para bots
 if (!db_ready() || !(mp_configured() || pp_configured())) $fail('La compra no está disponible por ahora.');
-$p = find_product(load_products(), $slug);
+$p = find_product(tienda_products(), $slug);
 if (!$p || !$p['visible'] || !product_for_sale($p)) $fail('Este producto todavía no está a la venta.');
 $email = trim((string)($_POST['email'] ?? ''));
 if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) $fail('Escribí un email válido: ahí te mandamos la descarga.');
