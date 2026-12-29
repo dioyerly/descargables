@@ -5,7 +5,7 @@ require __DIR__ . '/lib/bootstrap.php';
 $b = biz(); $B = base_path();
 $v = (string)@filemtime(__DIR__ . '/assets/js/site.js');
 $days = (int)cfg('download.days', 7); $max = (int)cfg('download.max', 5);
-$upd = '4 de noviembre de 2026';
+$upd = '29 de diciembre de 2026';
 $mail = '<a href="mailto:' . h($b['email']) . '">' . h($b['email']) . '</a>';
 $wa = '<a href="' . h($b['wa']) . '" target="_blank" rel="noopener">WhatsApp ' . h($b['whatsapp']) . '</a>';
 ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -17,7 +17,7 @@ $wa = '<a href="' . h($b['wa']) . '" target="_blank" rel="noopener">WhatsApp ' .
 <main class="lg pad">
   <div class="lg-head"><div class="k" style="color:var(--acc)">Legales</div><h1>Reglas claras, <span class="serif">sin letra chica.</span></h1>
     <p>Última actualización: <?= $upd ?>. Este sitio es de <b><?= h($b['name']) ?></b> (<?= h($b['country']) ?>). Contacto: <?= $mail ?> · <?= $wa ?>.</p>
-    <nav class="lg-toc"><a href="#terminos">Términos</a><a href="#privacidad">Privacidad</a><a href="#devoluciones">Devoluciones</a><a href="#arrepentimiento">Botón de arrepentimiento</a><a href="#contacto">Contacto</a></nav></div>
+    <nav class="lg-toc"><a href="#terminos">Términos</a><a href="#privacidad">Privacidad</a><a href="#devoluciones">Devoluciones</a><a href="#arrepentimiento">Botón de arrepentimiento</a><a href="#lector">Lector YOYI'R</a><a href="#contacto">Contacto</a></nav></div>
 
   <section id="terminos"><h2>1. Términos y condiciones</h2>
     <p><b>Quién vende.</b> Los productos y servicios de este sitio (<?= h($b['site']) ?>) los ofrece <?= h($b['name']) ?>, con domicilio en <?= h($b['country']) ?>. Al comprar o usar el sitio aceptás estas condiciones.</p>
@@ -53,7 +53,17 @@ $wa = '<a href="' . h($b['wa']) . '" target="_blank" rel="noopener">WhatsApp ' .
     <p class="row"><a class="btn" href="mailto:<?= h($b['email']) ?>?subject=<?= rawurlencode('Arrepentimiento de compra') ?>&body=<?= rawurlencode("Hola, quiero pedir la revocación de mi compra.\nEmail de compra:\nProducto:\nFecha de compra:\n") ?>">Pedir la revocación</a></p>
   </section>
 
-  <section id="contacto"><h2>5. Contacto</h2>
+  <section id="lector"><h2>5. Lector YOYI'R</h2>
+    <p><b>Qué es.</b> Una app web para abrir, escribir y decorar agendas en PDF. Las agendas y los cuadernos YOYI'R se usan gratis. Para usar los de otras marcas hace falta un plan.</p>
+    <p><b>Plan por mes.</b> Se renueva solo cada mes con Mercado Pago al precio que ves al suscribirte. Lo cancelás cuando quieras desde la app, en Ajustes → Mi plan, y seguís teniendo acceso hasta el final del período pago.</p>
+    <p><b>Plan por año.</b> Es un solo pago por 12 meses y no se renueva solo.</p>
+    <p><b>Arrepentimiento.</b> Podés cancelar cualquiera de los dos dentro de los 10 días corridos desde el pago y te devolvemos el dinero: escribinos a <?= $mail ?> con el asunto “Arrepentimiento”.</p>
+    <p><b>Si el plan termina.</b> Podés seguir leyendo y guardando en PDF lo que escribiste. Para volver a escribir en agendas de otras marcas hay que activarlo otra vez.</p>
+    <p><b>Tus archivos y tus notas.</b> Quedan guardados en tu equipo: no se suben ni los vemos. Para saber si una agenda es nuestra, la app manda solo una huella (un código que identifica el archivo). Si borrás los datos del navegador, se pierden: guardá tu agenda en PDF cada tanto. Tenés que tener derecho a usar los archivos que abras.</p>
+    <p><b>Tu correo.</b> Lo pedimos solo si querés un plan, para que puedas entrar. Usamos una cookie propia para mantener tu sesión.</p>
+  </section>
+
+  <section id="contacto"><h2>6. Contacto</h2>
     <p><b><?= h($b['name']) ?></b> · <?= h($b['country']) ?><br>Email: <?= $mail ?><br><?= $wa ?></p>
     <p class="note">Defensa del consumidor: si tenés un reclamo que no resolvimos, podés acudir a la autoridad de defensa del consumidor de tu jurisdicción o a <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor" target="_blank" rel="noopener">argentina.gob.ar/defensadelconsumidor</a>.</p>
   </section>

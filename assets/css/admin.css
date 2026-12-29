@@ -132,3 +132,5 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .env-h{grid-template-columns:1fr auto;padding-left:16px}.env-h .pinfo{overflow-wrap:anywhere}.env-h summary{list-style:none}.env-h summary::-webkit-details-marker{display:none}
 .env-h details[open]{display:flex;flex-direction:column;gap:8px;align-items:flex-end}.env-h details form{align-items:center}.env-h details input[type=text]{margin:0;padding:7px 10px;width:230px;max-width:60vw}
 @media(max-width:800px){.env-h{grid-template-columns:1fr}.env-h .pact{flex-wrap:wrap;justify-content:flex-start}.env-p{max-height:none}}
+/* Lector: tablas */
+.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl th{text-align:left;padding:8px 10px 8px 0;font-size:14px}.tbl td{padding:8px 10px 8px 0;border-top:1px solid rgba(0,0,0,.1);overflow-wrap:anywhere}.tbl form{margin:0}

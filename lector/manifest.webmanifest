@@ -1,0 +1,29 @@
+{
+ "name": "Lector YOYI'R",
+ "short_name": "YOYI'R",
+ "description": "Escribe y decora tus agendas en PDF",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ece7f5",
+ "theme_color": "#e6e4f5",
+ "lang": "es",
+ "icons": [
+  {
+   "src": "icons/icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icono-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
