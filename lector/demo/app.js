@@ -501,7 +501,7 @@ const fuera=()=>{flush();nadie();location.reload()};
 const IDI={es:['Español'],en:['English'],pt:['Português'],it:['Italiano']};
 function idioma(k){setUI('lang',k);shelf();home();if(estoy())pintaDrive();else{puerta();precios()}}
 let glbL='';const globo=()=>glbL!=UI.lang&&(glbL=UI.lang,$('glb').replaceChildren(el('div',{},el('small',{textContent:Object.entries({es:'Cambia el idioma aquí',en:'Change language here',pt:'Mude aqui',it:'Cambia qui'}).filter(([k])=>k!=UI.lang).map(x=>x[1]).join(' · ')}),...Object.entries(IDI).filter(([k])=>k!=UI.lang).map(([k,[n]])=>{const b=el('button',{lang:k,onclick:()=>idioma(k)},el('b',{textContent:n}));return b}))));
-const estoy=()=>$('home').classList.contains('dentro'),COD=v=>v===undefined?localGet('lector-cod')||'':localSet('lector-cod',v),esEtsy=()=>localGet('lector-etsy')=='1';
+const estoy=()=>$('home').classList.contains('dentro'),COD=v=>v===undefined?localGet('lector-cod')||'':localSet('lector-cod',v),ETS=v=>{try{if(v===undefined)return sessionStorage.getItem('lector-etsy')=='1';v?sessionStorage.setItem('lector-etsy','1'):sessionStorage.removeItem('lector-etsy')}catch{return false}},esEtsy=()=>ETS();
 let paso='',pmail='',pmal='';
 /* 1 comprar o escribir el código · 2 recién ahí, crear la cuenta · 3 entrar */
 function puerta(t){const L=$('lgn'),et=esEtsy(),ti=x=>el('h2',{textContent:_(x)}),hi=(x,...a)=>el('p',{className:'hint',textContent:_(x,...a)}),no=el('p',{className:'mal',role:'alert',textContent:pmal?_(ERR[pmal]||ERR.servicio):''}),va=async(b,f)=>{b.disabled=true;no.textContent='';try{await f()}catch(e){no.textContent=_(ERR[e.message]||ERR.servicio)}b.disabled=false},
@@ -520,7 +520,7 @@ function puerta(t){const L=$('lgn'),et=esEtsy(),ti=x=>el('h2',{textContent:_(x)}
 /* ya está identificado: gasta el código si trae uno y entra solo si tiene la app */
 async function acceder(){const c=COD();let mal='';if(c){try{await api('canjear',{codigo:c});COD('')}catch(e){if(e.message=='red')return falla(e);COD('');mal=e.message}}
  if(YO.acceso)return dentro();pmal=mal;puerta(YO.espera?'etsy':'sin')}
-async function dentro(){paso='';localSet('lector-etsy','');$('home').classList.replace('fuera','dentro');$('ctl').textContent=(YO.email[0]||'').toUpperCase();$('home').scrollTop=0;dbp=null;mem.clear();await boot();pintaDrive();if(YO.drive)avisaSync(300)}
+async function dentro(){paso='';ETS(0);$('home').classList.replace('fuera','dentro');$('ctl').textContent=(YO.email[0]||'').toUpperCase();$('home').scrollTop=0;dbp=null;mem.clear();await boot();pintaDrive();if(YO.drive)avisaSync(300)}
 function sumar(v=''){const c=el('input',{className:'in cod2',autocomplete:'off',maxLength:24,value:v,ariaLabel:_('Tu código'),placeholder:'YOYI-XXXX-XXXX'}),ok=btn('Usar mi código',async()=>{ok.disabled=true;try{await api('canjear',{codigo:c.value});toast(_('Listo. Tu plan ya está sumado.'),3500);noDialog();await seguir()}catch(e){falla(e)}ok.disabled=false},'b t');dialog(el('h2',{textContent:_('Suma un código a tu cuenta')}),el('p',{textContent:_('El tiempo se agrega al que ya tienes.')}),c,ok,btn('Ahora no',noDialog,'b l'))}
 /* ---------- precios en la landing: se paga en la tienda y el código llega por correo ---------- */
 const monedas=()=>[...(PR.mes||PR.anio?['ARS']:[]),...Object.keys(PR.ext||{})],moneda=()=>{const l=monedas();let m=localGet('lector-mon')||zona();return l.includes(m)?m:l.includes('USD')?'USD':l[0]};
