@@ -23,7 +23,7 @@ foreach (array_slice(array_unique(array_filter((array)($_POST['mas'] ?? []), 'is
     if (!$o || $o['id'] === $p['id'] || !$o['visible'] || !product_for_sale($o)) $fail('Uno de los productos que sumaste ya no está a la venta. No se hizo ningún cobro.');
     $o = con_modelo($o, (string)(is_string($_POST['modelo_de'][$s] ?? null) ? $_POST['modelo_de'][$s] : ''));
     if (!$o) $fail('Elegí el color de lo que sumaste a la compra.');
-    if (!kit_incluye($p, $o)) $mas[] = $o;
+    if (!kit_incluye($p, $o)) $mas[] = lector_junto($o);
 }
 $p = compra_junta($p, $mas);
 $pp = ($_POST['metodo'] ?? '') === 'paypal';

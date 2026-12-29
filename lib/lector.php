@@ -442,6 +442,12 @@ function lector_acc_anular(string $campo, string $v): void {
 
 /* ---------- La app como producto de la tienda ---------- */
 function lector_producto(?array $l = null): ?array { $p = find_product($l ?? tienda_products(), LECTOR_SLUG); return $p && $p['visible'] && $p['images'] && product_for_sale($p) ? $p : null; }
+/** La app con el precio especial de cuando se suma a otra compra ('antes' = el precio sola) */
+function lector_junto(array $p): array {
+    $j = (float)setting('lector_junto', '0');
+    if ($p['id'] !== LECTOR_SLUG || $j <= 0 || $j >= (float)$p['price']) return $p;
+    return ['antes_app' => (float)$p['price'], 'price' => $j] + $p;
+}
 function lector_pk(): int { static $k = null; if ($k === null) { $st = db()->prepare('SELECT id FROM products WHERE slug=?'); $st->execute([LECTOR_SLUG]); $k = (int)$st->fetchColumn(); } return $k; }
 /** [¿el pedido trae la app?, ¿es lo único?] */
 function lector_en_pedido(array $o): array {

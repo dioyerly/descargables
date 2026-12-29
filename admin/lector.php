@@ -9,7 +9,7 @@ if (!lector_ready()) { header('Location: setup.php'); exit; }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check(); $act = (string)($_POST['act'] ?? ''); $n = fn(string $k): string => (string)(int)preg_replace('/\D+/', '', (string)($_POST[$k] ?? ''));
     if ($act === 'precios') {
-        setting_set('lector_mes', $n('mes')); setting_set('lector_anio', $n('anio'));
+        setting_set('lector_mes', $n('mes')); setting_set('lector_anio', $n('anio')); setting_set('lector_junto', $n('junto'));
         flash('Precios guardados. Quien ya está suscripto sigue pagando el precio con el que empezó.');
     } elseif ($act === 'codigo') {
         $e = envio_email((string)($_POST['email'] ?? '')); $pl = ($_POST['plan'] ?? '') === 'siempre' ? 'siempre' : 'anio'; $cod = lector_acc_nuevo('panel', $pl, null, $e);
@@ -35,10 +35,11 @@ admin_head("Lector YOYI'R"); ?>
 <div class="head"><div><h1>Lector YOYI'R</h1><p class="muted"><?= $act ?> <?= $act === 1 ? 'cliente con plan' : 'clientes con plan' ?></p></div><a class="btn" href="../lector/" target="_blank" rel="noopener">Abrir la app ↗</a></div>
 <?php show_flash(); ?>
 <div class="card"><h2>Precios del plan</h2>
-  <p class="muted" style="margin-bottom:14px">Es lo que paga quien quiere usar la app. El precio por año es el que se cobra en la tienda, sola o sumada a una agenda. Si dejás uno vacío, esa opción no aparece.</p>
+  <p class="muted" style="margin-bottom:14px">Es lo que paga quien quiere usar la app. El precio por año es el de la app sola. El tercero es el precio con descuento cuando la suman a otra compra de la tienda; si lo dejás vacío, se cobra el precio por año.</p>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="precios"><div class="two">
     <label>Por mes, en pesos (se renueva solo)<input name="mes" inputmode="numeric" value="<?= h($i('lector_mes')) ?>"></label>
     <label>Por año, en pesos (un solo pago)<input name="anio" inputmode="numeric" value="<?= h($i('lector_anio')) ?>"></label>
+    <label>Por año, sumada a una agenda o cuaderno<input name="junto" inputmode="numeric" value="<?= h($i('lector_junto')) ?>"></label>
 </div>
     <?php if ($ex = (array)lector_precios()['ext']): ?><p class="muted" style="margin:4px 0 14px">Desde el exterior, al cambio oficial de hoy: <?= h(implode(' · ', array_map(fn($k, $x) => ['USD' => 'USD', 'EUR' => '€', 'BRL' => 'R$'][$k] . ' ' . number_format($x['mes'], 2, ',', '.') . ' por mes y ' . number_format($x['anio'], 2, ',', '.') . ' por año', array_keys($ex), $ex))) ?>. Se actualiza solo. PayPal siempre cobra en dólares.</p><?php endif; ?>
     <button class="btn" type="submit">Guardar precios</button></form></div>

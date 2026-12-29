@@ -113,7 +113,7 @@ body.solo{background:var(--paper)}
 .buy .su,.alkit{display:grid;grid-template-columns:24px 60px minmax(0,1fr) auto;gap:12px;align-items:center;margin:0;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--fg) 18%,transparent);cursor:pointer}
 .su:last-child{border-bottom:1px solid color-mix(in srgb,var(--fg) 18%,transparent)}
 .su input{width:24px;height:24px;margin:0;accent-color:var(--fg)}.su img,.alkit img{width:60px;height:60px;object-fit:cover;object-position:top;border-radius:8px}
-.su b,.alkit b{display:block;font:600 15px/1.25 var(--sans);color:var(--fg)}.buy .su small,.alkit small{margin:3px 0 0;font:400 13px/1.35 var(--sans);color:var(--fg2)}.su em,.alkit em{font:700 15px var(--sans);font-style:normal;white-space:nowrap}
+.su b,.alkit b{display:block;font:600 15px/1.25 var(--sans);color:var(--fg)}.buy .su small,.alkit small{margin:3px 0 0;font:400 13px/1.35 var(--sans);color:var(--fg2)}.su em,.alkit em{font:700 15px var(--sans);font-style:normal;white-space:nowrap}.su em s{display:block;font-weight:400;font-size:13px;color:var(--fg2);text-align:right}
 .su:has(input:checked) b{text-decoration:underline;text-underline-offset:3px}.su input:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
 .alkit{grid-template-columns:60px minmax(0,1fr) auto;margin-top:18px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg);text-decoration:none}.alkit small{display:block}.alkit:hover b{text-decoration:underline}
 .mastb{padding:10px var(--lado) 70px;color:var(--fg)}.mastb h2{font:800 clamp(26px,2.6vw,38px)/1.1 var(--sans);letter-spacing:-.03em;margin:0 0 20px}
