@@ -65,6 +65,15 @@ $wa = '<a href="' . h($b['wa']) . '" target="_blank" rel="noopener">WhatsApp ' .
     <p><b>Tu correo.</b> Lo pedimos solo si querés un plan o entrar con tu cuenta. Usamos una cookie propia para mantener tu sesión.</p>
   </section>
 
+  <section id="lector-en" lang="en"><h2>Lector YOYI'R: terms and privacy (English)</h2>
+    <p><b>What it is.</b> A web app to open, write on and decorate PDF planners.</p>
+    <p><b>Bought on Etsy.</b> Your access is for one person, works with any planner and does not expire. You activate it with your Etsy order number and can use it on up to 5 of your devices. The purchase, payment and any refund are handled on Etsy.</p>
+    <p><b>Your files and notes.</b> They stay on your device: we do not upload them to our server or see them. To check whether a planner is ours, the app sends only a fingerprint (a code that identifies the file). If you clear your browser data they are lost, unless you connected Google Drive or saved your planner as a PDF. You must have the right to use the files you open.</p>
+    <p><b>Google Drive (optional).</b> If you sign in with Google, the app saves the planners you upload, what you write and your stickers in your own Drive, so you have them on your other devices. It can only see and change the files it creates, never the rest of your Drive. Files go straight from your device to your Drive and do not pass through our server. From Google we receive your email and a permission, which we store encrypted and use only for this. We do not sell or share this data, or use it for advertising or to train artificial intelligence. You can disconnect at any time in My account, or in your Google account. Our use of information received from Google APIs complies with the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    <p><b>Your email.</b> We ask for it so you can sign in. We use our own cookie to keep you signed in.</p>
+    <p><b>Contact.</b> <?= $mail ?></p>
+  </section>
+
   <section id="contacto"><h2>6. Contacto</h2>
     <p><b><?= h($b['name']) ?></b> · <?= h($b['country']) ?><br>Email: <?= $mail ?><br><?= $wa ?></p>
     <p class="note">Defensa del consumidor: si tenés un reclamo que no resolvimos, podés acudir a la autoridad de defensa del consumidor de tu jurisdicción o a <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor" target="_blank" rel="noopener">argentina.gob.ar/defensadelconsumidor</a>.</p>

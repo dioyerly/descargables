@@ -276,7 +276,25 @@ function lector_cancelar(array $c): void {
 /* ---------- Google: entrar y guardar en el Drive del cliente ----------
    El servidor solo guarda (cifrado) el permiso que da Google. Las agendas van directo del equipo del cliente a su Drive. */
 const LECTOR_DRIVE = 'https://www.googleapis.com/auth/drive.file';
-function lector_google_ok(): bool { return !in_array((string)cfg('google.client_id', ''), ['', 'PONER_AQUI'], true) && !in_array((string)cfg('google.secret', ''), ['', 'PONER_AQUI'], true); }
+/** Claves de Google: las de config.php o las que se cargan en el panel (quedan en un archivo privado del servidor, fuera de la web y de GitHub). */
+function lector_g(string $k): string {
+    static $a = null; $v = (string)cfg('google.' . $k, ''); if ($v !== '' && $v !== 'PONER_AQUI') return $v;
+    if ($a === null) $a = json_decode((string)@file_get_contents(PRIVATE_DIR . '/.google.json'), true) ?: [];
+    return (string)($a[$k] ?? '');
+}
+function lector_g_guardar(string $id, string $sec): bool {
+    $f = PRIVATE_DIR . '/.google.json'; if (@file_put_contents($f, json_encode(['client_id' => $id, 'secret' => $sec]), LOCK_EX) === false) return false;
+    @chmod($f, 0600); return true;
+}
+/** '' si Google acepta las claves, o el motivo. Se prueba con un código inventado: si las claves están bien, Google se queja solo del código. */
+function lector_g_probar(string $id, string $sec): string {
+    [$h, $r] = lector_google_post('/token', ['code' => 'prueba', 'client_id' => $id, 'client_secret' => $sec, 'redirect_uri' => lector_google_vuelta(), 'grant_type' => 'authorization_code']);
+    $e = (string)($r['error'] ?? ''); if ($e === 'invalid_grant') return '';
+    if ($e === 'invalid_client' || $e === 'unauthorized_client') return 'Google no reconoce esas claves. Copialas de nuevo, sin espacios.';
+    if ($e === 'redirect_uri_mismatch') return 'Las claves están bien, pero falta agregar en Google la dirección de vuelta que ves acá abajo.';
+    return $h === 0 ? 'No se pudo hablar con Google. Probá de nuevo en un rato.' : 'Google respondió: ' . ($e ?: (string)$h);
+}
+function lector_google_ok(): bool { return lector_g('client_id') !== '' && lector_g('secret') !== ''; }
 function lector_google_vuelta(): string { return site_url('lector/google.php'); }
 /** @return array{0:int,1:array} */
 function lector_google_post(string $ruta, array $d): array {
@@ -285,7 +303,7 @@ function lector_google_post(string $ruta, array $d): array {
     $r = curl_exec($ch); $c = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
     return [$r === false ? 0 : $c, json_decode((string)$r, true) ?: []];
 }
-function lector_clave(): string { return hash('sha256', 'lector-drive|' . cfg('google.secret', ''), true); }
+function lector_clave(): string { return hash('sha256', 'lector-drive|' . lector_g('secret'), true); }
 function lector_cerrar(string $t): string { $n = random_bytes(12); $c = openssl_encrypt($t, 'aes-256-gcm', lector_clave(), OPENSSL_RAW_DATA, $n, $g); if ($c === false) throw new RuntimeException('cifrado'); return $n . $g . $c; }
 function lector_abrir(string $b): string { if (strlen($b) < 29) return ''; $t = openssl_decrypt(substr($b, 28), 'aes-256-gcm', lector_clave(), OPENSSL_RAW_DATA, substr($b, 0, 12), substr($b, 12, 16)); return $t === false ? '' : $t; }
 function lector_llave(int $id): string {
@@ -297,11 +315,11 @@ function lector_llave_guardar(int $id, string $t): void {
 }
 /** Termina la entrada con Google. Devuelve 'ok', 'sindrive' (no marcó el permiso) o 'no'. */
 function lector_google_entrar(string $code, string $verif, string $nonce): string {
-    [$h, $r] = lector_google_post('/token', ['code' => $code, 'client_id' => cfg('google.client_id'), 'client_secret' => cfg('google.secret'), 'redirect_uri' => lector_google_vuelta(), 'grant_type' => 'authorization_code', 'code_verifier' => $verif]);
+    [$h, $r] = lector_google_post('/token', ['code' => $code, 'client_id' => lector_g('client_id'), 'client_secret' => lector_g('secret'), 'redirect_uri' => lector_google_vuelta(), 'grant_type' => 'authorization_code', 'code_verifier' => $verif]);
     if ($h !== 200 || empty($r['id_token'])) { error_log('lector google: ' . $h . ' ' . ($r['error'] ?? '')); return 'no'; }
     // el id_token viene directo de Google por HTTPS, así que alcanza con revisar para quién es
     $p = json_decode((string)base64_decode(strtr(explode('.', (string)$r['id_token'])[1] ?? '', '-_', '+/')), true) ?: [];
-    if (!in_array($p['iss'] ?? '', ['https://accounts.google.com', 'accounts.google.com'], true) || ($p['aud'] ?? '') !== cfg('google.client_id') || (int)($p['exp'] ?? 0) < time() || !hash_equals($nonce, (string)($p['nonce'] ?? '')) || ($p['email_verified'] ?? false) !== true || !filter_var($p['email'] ?? '', FILTER_VALIDATE_EMAIL)) return 'no';
+    if (!in_array($p['iss'] ?? '', ['https://accounts.google.com', 'accounts.google.com'], true) || ($p['aud'] ?? '') !== lector_g('client_id') || (int)($p['exp'] ?? 0) < time() || !hash_equals($nonce, (string)($p['nonce'] ?? '')) || ($p['email_verified'] ?? false) !== true || !filter_var($p['email'] ?? '', FILTER_VALIDATE_EMAIL)) return 'no';
     $c = lector_sesion(mb_strtolower((string)$p['email']));
     if (!in_array(LECTOR_DRIVE, explode(' ', (string)($r['scope'] ?? '')), true)) return 'sindrive';
     if (!empty($r['refresh_token'])) lector_llave_guardar((int)$c['id'], (string)$r['refresh_token']);
@@ -310,7 +328,7 @@ function lector_google_entrar(string $code, string $verif, string $nonce): strin
 /** Permiso corto (una hora) para que el equipo del cliente guarde en su Drive. null si hay que conectar otra vez. */
 function lector_drive_pase(array $c): ?array {
     $t = lector_google_ok() ? lector_llave((int)$c['id']) : ''; if ($t === '') return null;
-    [$h, $r] = lector_google_post('/token', ['refresh_token' => $t, 'client_id' => cfg('google.client_id'), 'client_secret' => cfg('google.secret'), 'grant_type' => 'refresh_token']);
+    [$h, $r] = lector_google_post('/token', ['refresh_token' => $t, 'client_id' => lector_g('client_id'), 'client_secret' => lector_g('secret'), 'grant_type' => 'refresh_token']);
     if ($h === 200 && !empty($r['access_token'])) return ['pase' => (string)$r['access_token'], 'seg' => (int)($r['expires_in'] ?? 3600)];
     if (($r['error'] ?? '') === 'invalid_grant') { db()->prepare('DELETE FROM lector_google WHERE cliente_id=?')->execute([$c['id']]); return null; }
     throw new RuntimeException('google ' . $h . ' ' . ($r['error'] ?? ''));

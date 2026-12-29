@@ -15,6 +15,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         lector_alta((string)($_POST['sha'] ?? ''), (string)($_POST['huella'] ?? ''), trim((string)($_POST['nombre'] ?? '')) ?: 'PDF'); http_response_code(204); exit;
     } elseif ($act === 'quitar') {
         db()->prepare('DELETE FROM lector_huellas WHERE id=?')->execute([(int)($_POST['id'] ?? 0)]); flash('Listo. Ese PDF ya no se abre gratis para archivos nuevos.');
+    } elseif ($act === 'google') {
+        $id = trim((string)($_POST['gid'] ?? '')); $sec = trim((string)($_POST['gsec'] ?? '')) ?: lector_g('secret');
+        if (!preg_match('/^[\w-]+\.apps\.googleusercontent\.com$/', $id) || $sec === '') flash('Revisá las claves: el ID termina en .apps.googleusercontent.com y también hace falta el secreto.', 'err');
+        elseif (($m = lector_g_probar($id, $sec)) !== '') flash($m, 'err');
+        elseif (!lector_g_guardar($id, $sec)) flash('No se pudieron guardar las claves en el servidor.', 'err');
+        else flash('Listo. Google aceptó las claves y el botón «Entrar con Google» ya aparece en la app.');
     } elseif ($act === 'etsy') {
         $ok = !empty($_POST['ok']); lector_etsy_marcar((string)($_POST['pedido'] ?? ''), $ok); flash($ok ? 'Pedido confirmado.' : 'Listo: ese pedido quedó rechazado y se le quitó el acceso.');
     } elseif ($act === 'regalo') {
@@ -46,6 +52,9 @@ admin_head("Lector YOYI'R"); ?>
   <p class="muted" style="margin-bottom:14px">Cada comprador escribe su número de pedido y entra al momento, con acceso a cualquier agenda para siempre. Un pedido sirve para una sola persona. Fijate que el número exista en Etsy: si no existe o devolviste el dinero, rechazalo y se le quita el acceso. Enlace para el PDF: <b><?= h(site_url('lector/?etsy=1')) ?></b></p>
   <?php if (!$et): ?><p class="muted">Todavía no hay pedidos.</p><?php else: ?><div style="max-height:380px;overflow:auto"><table class="tbl"><thead><tr><th>Pedido</th><th>Correo</th><th>Fecha</th><th></th></tr></thead><tbody>
   <?php foreach ($et as $r): ?><tr><td><?= h($r['pedido']) ?></td><td><?= h($r['email']) ?></td><td><?= h(date('d/m/Y', (int)strtotime((string)$r['created_at']))) ?></td><td><form method="post" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><?= csrf_field() ?><input type="hidden" name="act" value="etsy"><input type="hidden" name="pedido" value="<?= h($r['pedido']) ?>"><?php if ($r['estado'] === 'ok'): ?><span>Confirmado</span><?php elseif ($r['estado'] === 'no'): ?><span>Rechazado</span><?php endif; ?><?php if ($r['estado'] !== 'ok'): ?><button class="btn" name="ok" value="1">Confirmar</button><?php endif; ?><?php if ($r['estado'] !== 'no'): ?><button class="btn o" name="ok" value="" onclick="return confirm('¿Quitarle el acceso a este cliente?')">Rechazar</button><?php endif; ?></form></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></div>
+<div class="card"><h2>Entrar con Google</h2>
+  <p class="muted" style="margin-bottom:14px"><?= lector_google_ok() ? 'Está activo. Tus clientes pueden entrar con Google y guardar en su propio Drive.' : 'Todavía no está activo. Pegá acá las dos claves que te da Google y se activa.' ?> Se guardan solo en tu servidor. Dirección de vuelta para Google: <b style="overflow-wrap:anywhere"><?= h(lector_google_vuelta()) ?></b></p>
+  <form method="post" autocomplete="off"><?= csrf_field() ?><input type="hidden" name="act" value="google"><div class="two"><label>ID de cliente<input name="gid" value="<?= h(lector_g('client_id')) ?>" autocomplete="off" required></label><label>Secreto<input type="password" name="gsec" autocomplete="new-password" placeholder="<?= lector_g('secret') !== '' ? 'Guardado' : '' ?>"></label></div><button class="btn" type="submit">Probar y guardar</button></form></div>
 <div class="card"><h2>PDF que se abren gratis</h2>
   <p class="muted" style="margin-bottom:14px">Los de tus productos se suman solos<?= $faltan ? " (faltan leer $faltan: recargá la página)" : '' ?>. Si vendés uno que no está en la tienda, agregalo acá. El archivo no se sube: solo se guarda su huella para reconocerlo.</p>
   <label class="btn o" style="display:inline-block;cursor:pointer">Agregar PDF<input type="file" id="pdfs" accept=".pdf" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label> <span id="est" role="status"></span>

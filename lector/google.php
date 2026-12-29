@@ -9,7 +9,7 @@ if (!lector_ready() || !lector_google_ok()) $fin('no');
 $ck = fn(string $v, int $e) => setcookie('yoyir_g', $v, ['expires' => $e, 'path' => base_path_lector(), 'secure' => str_starts_with(site_url(), 'https'), 'httponly' => true, 'samesite' => 'Lax']);
 if (isset($_GET['ir'])) {
     $st = bin2hex(random_bytes(16)); $no = bin2hex(random_bytes(16)); $ve = bin2hex(random_bytes(32)); $ck("$st.$no.$ve", time() + 900);
-    header('Location: ' . cfg('google.auth_url', 'https://accounts.google.com/o/oauth2/v2/auth') . '?' . http_build_query(['client_id' => cfg('google.client_id'), 'redirect_uri' => lector_google_vuelta(), 'response_type' => 'code', 'scope' => 'openid email ' . LECTOR_DRIVE,
+    header('Location: ' . cfg('google.auth_url', 'https://accounts.google.com/o/oauth2/v2/auth') . '?' . http_build_query(['client_id' => lector_g('client_id'), 'redirect_uri' => lector_google_vuelta(), 'response_type' => 'code', 'scope' => 'openid email ' . LECTOR_DRIVE,
         'access_type' => 'offline', 'prompt' => 'consent select_account', 'state' => $st, 'nonce' => $no, 'code_challenge_method' => 'S256', 'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $ve, true)), '+/', '-_'), '=')])); exit;
 }
 $p = explode('.', (string)($_COOKIE['yoyir_g'] ?? '')); $ck('', 1);
