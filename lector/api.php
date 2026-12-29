@@ -31,6 +31,13 @@ try {
             $n = db()->prepare('SELECT COUNT(*) FROM lector_pagos WHERE cliente_id=? AND created_at > (NOW() - INTERVAL 1 HOUR)'); $n->execute([$c['id']]); if ((int)$n->fetchColumn() >= 10) sale(['ok' => false, 'error' => 'muchos']);
             $m = mb_strtolower($s('mailmp')); if (!filter_var($m, FILTER_VALIDATE_EMAIL)) $m = $c['email'];
             sale(['ok' => true, 'url' => lector_pagar($c, $s('plan') === 'mes' ? 'mes' : 'anio', $s('metodo') === 'paypal' ? 'paypal' : 'mp', $m)]);
+        case 'drive':
+            $c = lector_yo(); if (!$c) sale(['ok' => false, 'error' => 'entrar']);
+            $t = lector_drive_pase($c); sale($t ? ['ok' => true] + $t : ['ok' => false, 'error' => 'drive']);
+        case 'soltar': $c = lector_yo(); if (!$c) sale(['ok' => false, 'error' => 'entrar']); lector_drive_soltar($c); sale(['ok' => true, 'yo' => lector_estado($c)]);
+        case 'etsy':
+            $c = lector_yo(); if (!$c) sale(['ok' => false, 'error' => 'entrar']);
+            $r = lector_etsy($c, (string)preg_replace('/\D+/', '', $s('pedido'))); sale($r === '' ? ['ok' => true, 'yo' => lector_estado(lector_cliente_id((int)$c['id']))] : ['ok' => false, 'error' => $r]);
         case 'cancelar': $c = lector_yo(); if (!$c) sale(['ok' => false, 'error' => 'entrar']); lector_cancelar($c); sale(['ok' => true, 'yo' => lector_estado(lector_cliente_id((int)$c['id']))]);
     }
     sale(['ok' => false, 'error' => 'pedido'], 404);

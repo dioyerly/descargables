@@ -7,7 +7,7 @@ function lector_ready(): bool {
     if ($ok !== null) return $ok;
     if (!db_ready() || !extras_ready()) return $ok = false;
     $pdo = db(); $e = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
-    try { $pdo->query('SELECT 1 FROM lector_pagos LIMIT 1'); }
+    try { $pdo->query('SELECT 1 FROM lector_etsy LIMIT 1'); }
     catch (Throwable $x) {
         try {
             $pdo->exec("CREATE TABLE IF NOT EXISTS lector_huellas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, sha CHAR(64) NOT NULL UNIQUE, huella CHAR(64) NOT NULL DEFAULT '', nombre VARCHAR(190) NOT NULL DEFAULT '', arch VARCHAR(190) NOT NULL DEFAULT '', usos INT NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (huella), INDEX (arch))$e");
@@ -16,6 +16,8 @@ function lector_ready(): bool {
             $pdo->exec("CREATE TABLE IF NOT EXISTS lector_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, hash CHAR(64) NOT NULL, vence DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, ip VARCHAR(45) NOT NULL DEFAULT '', created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (email, created_at), INDEX (ip, created_at))$e");
             $pdo->exec("CREATE TABLE IF NOT EXISTS lector_sesiones (hash CHAR(64) PRIMARY KEY, cliente_id INT UNSIGNED NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, ultimo DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (cliente_id, ultimo))$e");
             $pdo->exec("CREATE TABLE IF NOT EXISTS lector_pagos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code CHAR(32) NOT NULL UNIQUE, cliente_id INT UNSIGNED NOT NULL, plan VARCHAR(10) NOT NULL, monto DECIMAL(12,2) NOT NULL, moneda CHAR(3) NOT NULL DEFAULT 'ARS', metodo VARCHAR(10) NOT NULL, estado VARCHAR(20) NOT NULL DEFAULT 'pending', ref VARCHAR(80) NOT NULL DEFAULT '', pago_id VARCHAR(60) NOT NULL DEFAULT '', created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, pagado_at DATETIME NULL, INDEX (cliente_id, estado))$e");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS lector_google (cliente_id INT UNSIGNED PRIMARY KEY, llave TEXT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)$e");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS lector_etsy (pedido VARCHAR(20) PRIMARY KEY, cliente_id INT UNSIGNED NOT NULL, estado VARCHAR(10) NOT NULL DEFAULT 'nuevo', antes DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (cliente_id))$e");
         } catch (Throwable $y) { error_log('lector_ready: ' . $y->getMessage()); return $ok = false; }
     }
     return $ok = true;
@@ -117,6 +119,10 @@ function lector_entrar(string $email, string $cod): ?array {
     if (!$r) return null;
     if (!hash_equals($r['hash'], hash('sha256', $email . '|' . $cod))) { db()->prepare('UPDATE lector_codigos SET intentos=intentos+1 WHERE id=?')->execute([$r['id']]); return null; }
     db()->prepare('DELETE FROM lector_codigos WHERE email=? OR vence < (NOW() - INTERVAL 1 DAY)')->execute([$email]);
+    return lector_sesion($email);
+}
+/** Deja entrado este equipo con ese correo (ya comprobado). */
+function lector_sesion(string $email): array {
     $c = lector_cliente($email, true); $t = bin2hex(random_bytes(32));
     db()->prepare('INSERT INTO lector_sesiones (hash, cliente_id) VALUES (?,?)')->execute([hash('sha256', $t), $c['id']]);
     // hasta 5 aparatos: el que hace más que no se usa, sale
@@ -255,9 +261,9 @@ function lector_al_dia(array $c, int $min = 180): array {
     return lector_cliente_id((int)$c['id']) ?? $c;
 }
 function lector_estado(?array $c): array {
-    if (!$c) return ['email' => '', 'hasta' => 0, 'renueva' => false];
+    $g = lector_google_ok(); if (!$c) return ['email' => '', 'hasta' => 0, 'renueva' => false, 'google' => $g, 'drive' => false, 'siempre' => false];
     $st = db()->prepare("SELECT 1 FROM lector_pagos WHERE cliente_id=? AND plan='mes' AND estado='activo'"); $st->execute([$c['id']]);
-    return ['email' => $c['email'], 'hasta' => $c['hasta'] ? (int)strtotime((string)$c['hasta']) : 0, 'renueva' => (bool)$st->fetchColumn()];
+    return ['email' => $c['email'], 'hasta' => $c['hasta'] ? (int)strtotime((string)$c['hasta']) : 0, 'renueva' => (bool)$st->fetchColumn(), 'google' => $g, 'drive' => $g && lector_llave((int)$c['id']) !== '', 'siempre' => (string)$c['hasta'] >= '2090'];
 }
 function lector_cancelar(array $c): void {
     $st = db()->prepare("SELECT * FROM lector_pagos WHERE cliente_id=? AND plan='mes' AND estado IN ('activo','pausado')"); $st->execute([$c['id']]);
@@ -265,4 +271,79 @@ function lector_cancelar(array $c): void {
         if ($p['metodo'] === 'pp') pp_api('POST', '/v1/billing/subscriptions/' . rawurlencode($p['ref']) . '/cancel', ['reason' => 'Cancelado por el cliente']);
         else mp_api('PUT', '/preapproval/' . rawurlencode($p['ref']), ['status' => 'cancelled']);
         db()->prepare("UPDATE lector_pagos SET estado='cancelado' WHERE id=?")->execute([$p['id']]); }
+}
+
+/* ---------- Google: entrar y guardar en el Drive del cliente ----------
+   El servidor solo guarda (cifrado) el permiso que da Google. Las agendas van directo del equipo del cliente a su Drive. */
+const LECTOR_DRIVE = 'https://www.googleapis.com/auth/drive.file';
+function lector_google_ok(): bool { return !in_array((string)cfg('google.client_id', ''), ['', 'PONER_AQUI'], true) && !in_array((string)cfg('google.secret', ''), ['', 'PONER_AQUI'], true); }
+function lector_google_vuelta(): string { return site_url('lector/google.php'); }
+/** @return array{0:int,1:array} */
+function lector_google_post(string $ruta, array $d): array {
+    $ch = curl_init(rtrim((string)cfg('google.api_base', 'https://oauth2.googleapis.com'), '/') . $ruta);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($d), CURLOPT_TIMEOUT => 20]);
+    $r = curl_exec($ch); $c = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    return [$r === false ? 0 : $c, json_decode((string)$r, true) ?: []];
+}
+function lector_clave(): string { return hash('sha256', 'lector-drive|' . cfg('google.secret', ''), true); }
+function lector_llave(int $id): string {
+    $st = db()->prepare('SELECT llave FROM lector_google WHERE cliente_id=?'); $st->execute([$id]); $b = base64_decode((string)$st->fetchColumn(), true);
+    if (!$b || strlen($b) < 41) return '';
+    $t = sodium_crypto_secretbox_open(substr($b, 24), substr($b, 0, 24), lector_clave()); return $t === false ? '' : $t;
+}
+function lector_llave_guardar(int $id, string $t): void {
+    $n = random_bytes(24); db()->prepare('REPLACE INTO lector_google (cliente_id, llave) VALUES (?,?)')->execute([$id, base64_encode($n . sodium_crypto_secretbox($t, $n, lector_clave()))]);
+}
+/** Termina la entrada con Google. Devuelve 'ok', 'sindrive' (no marcó el permiso) o 'no'. */
+function lector_google_entrar(string $code, string $verif, string $nonce): string {
+    [$h, $r] = lector_google_post('/token', ['code' => $code, 'client_id' => cfg('google.client_id'), 'client_secret' => cfg('google.secret'), 'redirect_uri' => lector_google_vuelta(), 'grant_type' => 'authorization_code', 'code_verifier' => $verif]);
+    if ($h !== 200 || empty($r['id_token'])) { error_log('lector google: ' . $h . ' ' . ($r['error'] ?? '')); return 'no'; }
+    // el id_token viene directo de Google por HTTPS, así que alcanza con revisar para quién es
+    $p = json_decode((string)base64_decode(strtr(explode('.', (string)$r['id_token'])[1] ?? '', '-_', '+/')), true) ?: [];
+    if (!in_array($p['iss'] ?? '', ['https://accounts.google.com', 'accounts.google.com'], true) || ($p['aud'] ?? '') !== cfg('google.client_id') || (int)($p['exp'] ?? 0) < time() || !hash_equals($nonce, (string)($p['nonce'] ?? '')) || ($p['email_verified'] ?? false) !== true || !filter_var($p['email'] ?? '', FILTER_VALIDATE_EMAIL)) return 'no';
+    $c = lector_sesion(mb_strtolower((string)$p['email']));
+    if (!in_array(LECTOR_DRIVE, explode(' ', (string)($r['scope'] ?? '')), true)) return 'sindrive';
+    if (!empty($r['refresh_token'])) lector_llave_guardar((int)$c['id'], (string)$r['refresh_token']);
+    return lector_llave((int)$c['id']) !== '' ? 'ok' : 'sindrive';
+}
+/** Permiso corto (una hora) para que el equipo del cliente guarde en su Drive. null si hay que conectar otra vez. */
+function lector_drive_pase(array $c): ?array {
+    $t = lector_google_ok() ? lector_llave((int)$c['id']) : ''; if ($t === '') return null;
+    [$h, $r] = lector_google_post('/token', ['refresh_token' => $t, 'client_id' => cfg('google.client_id'), 'client_secret' => cfg('google.secret'), 'grant_type' => 'refresh_token']);
+    if ($h === 200 && !empty($r['access_token'])) return ['pase' => (string)$r['access_token'], 'seg' => (int)($r['expires_in'] ?? 3600)];
+    if (($r['error'] ?? '') === 'invalid_grant') { db()->prepare('DELETE FROM lector_google WHERE cliente_id=?')->execute([$c['id']]); return null; }
+    throw new RuntimeException('google ' . $h . ' ' . ($r['error'] ?? ''));
+}
+function lector_drive_soltar(array $c): void {
+    $t = lector_llave((int)$c['id']); if ($t !== '') lector_google_post('/revoke', ['token' => $t]);
+    db()->prepare('DELETE FROM lector_google WHERE cliente_id=?')->execute([$c['id']]);
+}
+
+/* ---------- Etsy: un pedido = una persona, para siempre ---------- */
+const LECTOR_SIEMPRE = '2099-12-31 23:59:59';
+/** Activa el acceso con el número de pedido. Devuelve '' o el motivo. */
+function lector_etsy(array $c, string $pedido): string {
+    if (!preg_match('/^\d{9,12}$/', $pedido)) return 'pedido_mal';
+    $pdo = db();
+    $st = $pdo->prepare('SELECT * FROM lector_etsy WHERE pedido=?'); $st->execute([$pedido]); $e = $st->fetch() ?: null;
+    if ($e && (int)$e['cliente_id'] === (int)$c['id'] && $e['estado'] !== 'no') return '';
+    if ($e && $e['estado'] !== 'no') return 'pedido_usado';
+    $st = $pdo->prepare("SELECT COUNT(*) FROM lector_etsy WHERE cliente_id=? AND estado='no'"); $st->execute([$c['id']]);
+    if ($st->fetchColumn()) return 'pedido_ayuda';
+    if ((string)$c['hasta'] >= '2090') return '';
+    $pdo->beginTransaction();
+    try {
+        if ($e) { $u = $pdo->prepare("UPDATE lector_etsy SET cliente_id=?, estado='nuevo', antes=?, created_at=NOW() WHERE pedido=? AND estado='no'"); $u->execute([$c['id'], $c['hasta'], $pedido]); }
+        else { $u = $pdo->prepare('INSERT IGNORE INTO lector_etsy (pedido, cliente_id, antes) VALUES (?,?,?)'); $u->execute([$pedido, $c['id'], $c['hasta']]); }
+        if (!$u->rowCount()) { $pdo->rollBack(); return 'pedido_usado'; }
+        $pdo->prepare('UPDATE lector_clientes SET hasta=? WHERE id=?')->execute([LECTOR_SIEMPRE, $c['id']]); $pdo->commit();
+    } catch (Throwable $x) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $x; }
+    notify_owner("Lector YOYI'R: pedido de Etsy $pedido", "Cliente: {$c['email']}\r\nPedido de Etsy: $pedido\r\n" . ($e ? "Ojo: ese pedido ya lo habías rechazado antes.\r\n" : '') . "\r\nYa tiene acceso. Fijate que el pedido exista en tu tienda de Etsy y confirmalo o rechazalo acá:\r\n" . site_url('admin/lector.php') . "\r\n");
+    return '';
+}
+function lector_etsy_marcar(string $pedido, bool $ok): void {
+    $st = db()->prepare('SELECT * FROM lector_etsy WHERE pedido=?'); $st->execute([$pedido]); $e = $st->fetch(); if (!$e) return;
+    if (!$ok && $e['estado'] !== 'no') db()->prepare('UPDATE lector_clientes SET hasta=? WHERE id=? AND hasta >= ?')->execute([$e['antes'], $e['cliente_id'], '2090-01-01']);
+    if ($ok && $e['estado'] === 'no') db()->prepare('UPDATE lector_clientes SET hasta=? WHERE id=?')->execute([LECTOR_SIEMPRE, $e['cliente_id']]);
+    db()->prepare('UPDATE lector_etsy SET estado=? WHERE pedido=?')->execute([$ok ? 'ok' : 'no', $pedido]);
 }

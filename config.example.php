@@ -28,6 +28,13 @@ return [
         'webhook_id' => '',       // opcional: ID del webhook (avisos de devoluciones / cobros demorados)
     ],
 
+    // Entrar con Google en el Lector y guardar en el Drive del cliente (opcional).
+    // console.cloud.google.com → Clientes → Aplicación web → URI de redireccionamiento: https://descargar.estrategia.site/lector/google.php
+    'google' => [
+        'client_id' => 'PONER_AQUI',
+        'secret'    => 'PONER_AQUI',
+    ],
+
     // Clave compartida con tu panel (panel.estrategia.site): 32+ caracteres, la misma en todas tus apps. Vacía = el panel no puede leer la tienda.
     'ecosystem_key' => '',
 
