@@ -9,7 +9,7 @@ if (!lector_ready()) { header('Location: setup.php'); exit; }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check(); $act = (string)($_POST['act'] ?? ''); $n = fn(string $k): string => (string)(int)preg_replace('/\D+/', '', (string)($_POST[$k] ?? ''));
     if ($act === 'precios') {
-        setting_set('lector_mes', $n('mes')); setting_set('lector_anio', $n('anio')); setting_set('lector_anio_usd', (string)max(0, usd_amount('USD ' . trim((string)($_POST['usd'] ?? '')))));
+        setting_set('lector_mes', $n('mes')); setting_set('lector_anio', $n('anio'));
         flash('Precios guardados. Quien ya está suscripto sigue pagando el precio con el que empezó.');
     } elseif ($act === 'pdf') {   // lo manda el navegador: solo las huellas, no el archivo
         lector_alta((string)($_POST['sha'] ?? ''), (string)($_POST['huella'] ?? ''), trim((string)($_POST['nombre'] ?? '')) ?: 'PDF'); http_response_code(204); exit;
@@ -36,7 +36,8 @@ admin_head("Lector YOYI'R"); ?>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="precios"><div class="two">
     <label>Por mes, en pesos (se renueva solo)<input name="mes" inputmode="numeric" value="<?= h($i('lector_mes')) ?>"></label>
     <label>Por año, en pesos (un solo pago)<input name="anio" inputmode="numeric" value="<?= h($i('lector_anio')) ?>"></label>
-    <label>Por año con PayPal, en dólares (opcional)<input name="usd" inputmode="decimal" value="<?= h((float)setting('lector_anio_usd', '0') > 0 ? (string)(float)setting('lector_anio_usd', '0') : '') ?>" placeholder="Vacío: se convierte solo"></label></div>
+</div>
+    <?php if ($ex = (array)lector_precios()['ext']): ?><p class="muted" style="margin:4px 0 14px">Desde el exterior, al cambio oficial de hoy: <?= h(implode(' · ', array_map(fn($k, $x) => ['USD' => 'USD', 'EUR' => '€', 'BRL' => 'R$'][$k] . ' ' . number_format($x['mes'], 2, ',', '.') . ' por mes y ' . number_format($x['anio'], 2, ',', '.') . ' por año', array_keys($ex), $ex))) ?>. Se actualiza solo. PayPal siempre cobra en dólares.</p><?php endif; ?>
     <button class="btn" type="submit">Guardar precios</button></form></div>
 <div class="card"><h2>PDF que se abren gratis</h2>
   <p class="muted" style="margin-bottom:14px">Los de tus productos se suman solos<?= $faltan ? " (faltan leer $faltan: recargá la página)" : '' ?>. Si vendés uno que no está en la tienda, agregalo acá. El archivo no se sube: solo se guarda su huella para reconocerlo.</p>

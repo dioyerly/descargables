@@ -55,8 +55,8 @@ $wa = '<a href="' . h($b['wa']) . '" target="_blank" rel="noopener">WhatsApp ' .
 
   <section id="lector"><h2>5. Lector YOYI'R</h2>
     <p><b>Qué es.</b> Una app web para abrir, escribir y decorar agendas en PDF. Las agendas y los cuadernos YOYI'R se usan gratis. Para usar los de otras marcas hace falta un plan.</p>
-    <p><b>Plan por mes.</b> Se renueva solo cada mes con Mercado Pago al precio que ves al suscribirte. Lo cancelás cuando quieras desde la app, en Ajustes → Mi plan, y seguís teniendo acceso hasta el final del período pago.</p>
-    <p><b>Plan por año.</b> Es un solo pago por 12 meses y no se renueva solo.</p>
+    <p><b>Plan por mes.</b> Se renueva solo cada mes con Mercado Pago, o con PayPal si pagás desde otro país, al precio que ves al suscribirte. Lo cancelás cuando quieras desde la app, en Ajustes → Mi plan, y seguís teniendo acceso hasta el final del período pago.</p>
+    <p><b>Plan por año.</b> Es un solo pago por 12 meses y no se renueva solo. Los precios en euros y reales son una referencia al cambio del día: PayPal cobra en dólares el monto que se muestra.</p>
     <p><b>Arrepentimiento.</b> Podés cancelar cualquiera de los dos dentro de los 10 días corridos desde el pago y te devolvemos el dinero: escribinos a <?= $mail ?> con el asunto “Arrepentimiento”.</p>
     <p><b>Si el plan termina.</b> Podés seguir leyendo y guardando en PDF lo que escribiste. Para volver a escribir en agendas de otras marcas hay que activarlo otra vez.</p>
     <p><b>Tus archivos y tus notas.</b> Quedan guardados en tu equipo: no se suben ni los vemos. Para saber si una agenda es nuestra, la app manda solo una huella (un código que identifica el archivo). Si borrás los datos del navegador, se pierden: guardá tu agenda en PDF cada tanto. Tenés que tener derecho a usar los archivos que abras.</p>

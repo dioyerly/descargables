@@ -127,10 +127,35 @@ function lector_entrar(string $email, string $cod): ?array {
 }
 
 /* ---------- Plan ---------- */
+/** Pesos por cada dólar, euro y real (oficial, venta). Se consulta como mucho cada 6 horas; si falla, vale la última guardada. */
+function lector_cambio(): array {
+    $c = json_decode(setting('lector_cambio', '{}'), true) ?: [];
+    if (time() - (int)($c['t'] ?? 0) > 6 * 3600) {
+        foreach (http_json('https://dolarapi.com/v1/cotizaciones') ?? [] as $x) if (in_array($x['moneda'] ?? '', ['USD', 'EUR', 'BRL'], true) && (float)($x['venta'] ?? 0) > 0) $c[$x['moneda']] = (float)$x['venta'];
+        $c['t'] = empty($c['USD']) ? 0 : time(); setting_set('lector_cambio', json_encode($c));
+    }
+    if (empty($c['USD'])) $c['USD'] = (float)(dolar_rate()['valor'] ?? 0);
+    return $c;
+}
+/** Precios en pesos (Mercado Pago) y su equivalente del día. Desde el exterior PayPal cobra en dólares. */
 function lector_precios(): array {
-    $m = (float)setting('lector_mes', '0'); $a = (float)setting('lector_anio', '0'); $mp = mp_configured();
-    $usd = $a > 0 && pp_available(['price' => $a, 'price_usd' => (float)setting('lector_anio_usd', '0')]) ? pp_usd_amount(['price' => $a, 'price_usd' => (float)setting('lector_anio_usd', '0')]) : 0;
-    return ['mes' => $mp ? $m : 0, 'anio' => $mp ? $a : 0, 'usd' => $usd];
+    $m = (float)setting('lector_mes', '0'); $a = (float)setting('lector_anio', '0'); $mp = mp_configured(); $ext = [];
+    if (pp_configured() && ($m > 0 || $a > 0)) {
+        $c = lector_cambio(); $x = fn(float $ars, string $k): float => !empty($c[$k]) ? round($ars / $c[$k], 2) : 0.0;
+        if ($x(max($m, $a), 'USD') >= 1) foreach (['USD', 'EUR', 'BRL'] as $k) if (!empty($c[$k])) $ext[$k] = ['mes' => $x($m, 'USD') >= 1 ? $x($m, $k) : 0, 'anio' => $x($a, 'USD') >= 1 ? $x($a, $k) : 0];
+    }
+    return ['mes' => $mp ? $m : 0, 'anio' => $mp ? $a : 0, 'usd' => $ext['USD']['anio'] ?? 0, 'ext' => (object)$ext];
+}
+/** Plan mensual en PayPal para ese monto. Se crea una vez por precio y se reutiliza. */
+function lector_pp_plan(float $usd): string {
+    $v = number_format($usd, 2, '.', ''); $g = json_decode(setting('lector_pp_plan', '{}'), true) ?: [];
+    if (!empty($g[$v])) return (string)$g[$v];
+    if (empty($g['prod'])) { $g['prod'] = (string)(pp_api('POST', '/v1/catalogs/products', ['name' => "Lector YOYI'R", 'type' => 'SERVICE'])['id'] ?? ''); if ($g['prod'] === '') throw new RuntimeException('PayPal sin producto'); setting_set('lector_pp_plan', json_encode($g)); }
+    $id = (string)(pp_api('POST', '/v1/billing/plans', ['product_id' => $g['prod'], 'name' => "Lector YOYI'R - monthly", 'status' => 'ACTIVE',
+        'billing_cycles' => [['frequency' => ['interval_unit' => 'MONTH', 'interval_count' => 1], 'tenure_type' => 'REGULAR', 'sequence' => 1, 'total_cycles' => 0, 'pricing_scheme' => ['fixed_price' => ['value' => $v, 'currency_code' => 'USD']]]],
+        'payment_preferences' => ['auto_bill_outstanding' => true, 'payment_failure_threshold' => 1]])['id'] ?? '');
+    if ($id === '') throw new RuntimeException('PayPal sin plan');
+    $g = ['prod' => $g['prod']] + [$v => $id] + $g; setting_set('lector_pp_plan', json_encode(array_slice($g, 0, 12))); return $id;
 }
 function lector_pago(string $code): ?array { if (!preg_match('/^[a-f0-9]{32}$/', $code)) return null; $st = db()->prepare('SELECT * FROM lector_pagos WHERE code=?'); $st->execute([$code]); return $st->fetch() ?: null; }
 
@@ -141,9 +166,16 @@ function lector_pagar(array $c, string $plan, string $metodo, string $mailMp): s
     $ref = fn(string $r) => $pdo->prepare('UPDATE lector_pagos SET ref=? WHERE code=?')->execute([$r, $code]);
     $volver = site_url('lector/volver.php?p=' . $code);
     if ($plan === 'mes') {
-        if ($pr['mes'] <= 0) throw new RuntimeException('sin precio');
         $st = $pdo->prepare("SELECT 1 FROM lector_pagos WHERE cliente_id=? AND plan='mes' AND estado='activo'"); $st->execute([$c['id']]);
         if ($st->fetchColumn()) throw new RuntimeException('ya activo');
+        if ($metodo === 'paypal') {
+            $usd = (float)($pr['ext']->USD['mes'] ?? 0); if ($usd < 1) throw new RuntimeException('sin precio');
+            $pid = lector_pp_plan($usd); $nuevo($usd, 'USD', 'pp');
+            $o = pp_api('POST', '/v1/billing/subscriptions', ['plan_id' => $pid, 'custom_id' => 'LECTOR-' . $code, 'application_context' => ['brand_name' => "YOYI'R", 'shipping_preference' => 'NO_SHIPPING', 'user_action' => 'SUBSCRIBE_NOW', 'return_url' => $volver, 'cancel_url' => $volver . '&no=1']], $code);
+            foreach (($o['links'] ?? []) as $l) if (($l['rel'] ?? '') === 'approve') { $ref((string)$o['id']); return (string)$l['href']; }
+            throw new RuntimeException('sin enlace');
+        }
+        if ($pr['mes'] <= 0) throw new RuntimeException('sin precio');
         $nuevo($pr['mes'], 'ARS', 'mp');
         $r = mp_api('POST', '/preapproval', ['reason' => "Lector YOYI'R - plan mensual", 'external_reference' => 'LECTOR-' . $code, 'payer_email' => $mailMp, 'back_url' => $volver, 'status' => 'pending',
             'auto_recurring' => ['frequency' => 1, 'frequency_type' => 'months', 'transaction_amount' => $pr['mes'], 'currency_id' => 'ARS']], $code);
@@ -193,12 +225,18 @@ function lector_aplicar_mp(array $pay): void {
 function lector_revisar(array $p): void {
     if ($p['plan'] === 'mes') {
         if ($p['ref'] === '') return;
-        $r = mp_api('GET', '/preapproval/' . rawurlencode($p['ref'])); $s = (string)($r['status'] ?? '');
-        if ($s === 'authorized') {
+        if ($p['metodo'] === 'pp') {
+            $r = pp_api('GET', '/v1/billing/subscriptions/' . rawurlencode($p['ref'])); $b = $r['billing_info'] ?? [];
+            $s = ['ACTIVE' => 'authorized', 'SUSPENDED' => 'paused', 'CANCELLED' => 'cancelled', 'EXPIRED' => 'cancelled'][(string)($r['status'] ?? '')] ?? '';
+            $prox = empty($b['last_payment']) ? time() : (strtotime((string)($b['next_billing_time'] ?? '')) ?: time());   // hasta que entra el primer cobro, solo los 3 días de margen
+        } else {
+            $r = mp_api('GET', '/preapproval/' . rawurlencode($p['ref'])); $s = (string)($r['status'] ?? '');
             $prox = strtotime((string)($r['next_payment_date'] ?? '')) ?: time();
+        }
+        if ($s === 'authorized') {
             db()->prepare("UPDATE lector_pagos SET estado='activo', pagado_at=COALESCE(pagado_at, NOW()) WHERE id=?")->execute([$p['id']]);
             db()->prepare('UPDATE lector_clientes SET hasta=GREATEST(COALESCE(hasta, NOW()), ?) WHERE id=?')->execute([date('Y-m-d H:i:s', max(time(), $prox) + 3 * 86400), $p['cliente_id']]);   // 3 días de margen por si el cobro demora
-            if ($p['estado'] !== 'activo' && ($c = lector_cliente_id((int)$p['cliente_id']))) notify_owner("Lector YOYI'R: suscripción nueva", "Cliente: {$c['email']}\r\nMonto por mes: ARS {$p['monto']}\r\n");
+            if ($p['estado'] !== 'activo' && ($c = lector_cliente_id((int)$p['cliente_id']))) notify_owner("Lector YOYI'R: suscripción nueva", "Cliente: {$c['email']}\r\nMonto por mes: {$p['moneda']} {$p['monto']}\r\n");
         } elseif (in_array($s, ['cancelled', 'paused'], true)) db()->prepare('UPDATE lector_pagos SET estado=? WHERE id=?')->execute([$s === 'paused' ? 'pausado' : 'cancelado', $p['id']]);
     } elseif ($p['metodo'] === 'pp') {
         if ($p['ref'] === '') return;
@@ -223,5 +261,8 @@ function lector_estado(?array $c): array {
 }
 function lector_cancelar(array $c): void {
     $st = db()->prepare("SELECT * FROM lector_pagos WHERE cliente_id=? AND plan='mes' AND estado IN ('activo','pausado')"); $st->execute([$c['id']]);
-    foreach ($st->fetchAll() as $p) { mp_api('PUT', '/preapproval/' . rawurlencode($p['ref']), ['status' => 'cancelled']); db()->prepare("UPDATE lector_pagos SET estado='cancelado' WHERE id=?")->execute([$p['id']]); }
+    foreach ($st->fetchAll() as $p) {
+        if ($p['metodo'] === 'pp') pp_api('POST', '/v1/billing/subscriptions/' . rawurlencode($p['ref']) . '/cancel', ['reason' => 'Cancelado por el cliente']);
+        else mp_api('PUT', '/preapproval/' . rawurlencode($p['ref']), ['status' => 'cancelled']);
+        db()->prepare("UPDATE lector_pagos SET estado='cancelado' WHERE id=?")->execute([$p['id']]); }
 }
