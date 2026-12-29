@@ -14,8 +14,9 @@ try {
         case 'yo': $c = lector_yo(); if ($c) $c = lector_al_dia($c, !empty($d['ya']) ? 0 : 180); sale(['ok' => true, 'yo' => lector_estado($c), 'precios' => lector_precios()]);
         case 'verificar':
             if (!preg_match('/^[a-f0-9]{64}$/', $s('sha'))) sale(['ok' => false, 'error' => 'pedido'], 400);
+            $c = lector_yo(); if (!$c) sale(['ok' => false, 'error' => 'entrar']);
             $propia = lector_es_propia($s('sha'), preg_match('/^[a-f0-9]{64}$/', $s('huella')) ? $s('huella') : '');
-            $c = lector_yo(); if (!$propia && $c) $c = lector_al_dia($c);
+            if (!$propia) $c = lector_al_dia($c);
             sale(['ok' => true, 'propia' => $propia, 'yo' => lector_estado($c), 'precios' => lector_precios()]);
         case 'codigo':
             $e = mb_strtolower($s('email')); if (!filter_var($e, FILTER_VALIDATE_EMAIL) || mb_strlen($e) > 190) sale(['ok' => false, 'error' => 'email']);

@@ -313,17 +313,18 @@ function lector_llave(int $id): string {
 function lector_llave_guardar(int $id, string $t): void {
     db()->prepare('REPLACE INTO lector_google (cliente_id, llave) VALUES (?,?)')->execute([$id, base64_encode(lector_cerrar($t))]);
 }
-/** Termina la entrada con Google. Devuelve 'ok', 'sindrive' (no marcó el permiso) o 'no'. */
-function lector_google_entrar(string $code, string $verif, string $nonce): string {
+/** Termina la entrada con Google. Devuelve 'ok', 'sindrive' (no marcó el permiso), 'falta' (hay que volver a pedir el permiso) o 'no'. */
+function lector_google_entrar(string $code, string $verif, string $nonce, bool $sumar = false): string {
     [$h, $r] = lector_google_post('/token', ['code' => $code, 'client_id' => lector_g('client_id'), 'client_secret' => lector_g('secret'), 'redirect_uri' => lector_google_vuelta(), 'grant_type' => 'authorization_code', 'code_verifier' => $verif]);
     if ($h !== 200 || empty($r['id_token'])) { error_log('lector google: ' . $h . ' ' . ($r['error'] ?? '')); return 'no'; }
     // el id_token viene directo de Google por HTTPS, así que alcanza con revisar para quién es
     $p = json_decode((string)base64_decode(strtr(explode('.', (string)$r['id_token'])[1] ?? '', '-_', '+/')), true) ?: [];
     if (!in_array($p['iss'] ?? '', ['https://accounts.google.com', 'accounts.google.com'], true) || ($p['aud'] ?? '') !== lector_g('client_id') || (int)($p['exp'] ?? 0) < time() || !hash_equals($nonce, (string)($p['nonce'] ?? '')) || ($p['email_verified'] ?? false) !== true || !filter_var($p['email'] ?? '', FILTER_VALIDATE_EMAIL)) return 'no';
-    $c = lector_sesion(mb_strtolower((string)$p['email']));
+    // «Conectar mi Drive» suma el permiso a la cuenta que ya está abierta; si no, entra con el correo de Google
+    $c = ($sumar ? lector_yo() : null) ?? lector_sesion(mb_strtolower((string)$p['email']));
     if (!in_array(LECTOR_DRIVE, explode(' ', (string)($r['scope'] ?? '')), true)) return 'sindrive';
     if (!empty($r['refresh_token'])) lector_llave_guardar((int)$c['id'], (string)$r['refresh_token']);
-    return lector_llave((int)$c['id']) !== '' ? 'ok' : 'sindrive';
+    return lector_llave((int)$c['id']) !== '' ? 'ok' : 'falta';
 }
 /** Permiso corto (una hora) para que el equipo del cliente guarde en su Drive. null si hay que conectar otra vez. */
 function lector_drive_pase(array $c): ?array {
