@@ -149,10 +149,10 @@ function lector_cambio(): array {
 }
 /** Precios en pesos (Mercado Pago) y su equivalente del día. Desde el exterior PayPal cobra en dólares. */
 /** Planes de un solo pago: cuántos meses da cada uno (0 = no existe) */
-const LECTOR_PLANES = ['m1' => 1, 'm3' => 3, 'm6' => 6, 'anio' => 12];
+const LECTOR_PLANES = ['m3' => 3, 'm6' => 6, 'anio' => 12];
 function lector_meses(string $plan): int { return LECTOR_PLANES[$plan] ?? 0; }
 function lector_plan_nombre(string $plan): string { $m = lector_meses($plan); return $m === 1 ? '1 mes' : ($m ? "$m meses" : ''); }
-/** Precio en pesos. Los de menos de 12 meses cuestan, por mes, un 15 % más que el anual. */
+/** Precio en pesos. Los de 3 y 6 meses cuestan, en proporción, un 15 % más que el de 12. */
 function lector_precio(string $plan): float {
     $a = (float)setting('lector_anio', '0'); $m = lector_meses($plan);
     return $m === 0 || $a <= 0 ? 0.0 : ($m === 12 ? $a : round($a / 12 * $m * 1.15, -1));
@@ -412,7 +412,7 @@ function lector_acc_nuevo(string $origen, string $plan, ?string $orden, string $
 }
 function lector_link(string $cod): string { return site_url('lector/#c=' . $cod); }
 function lector_acc_mail(string $cod, string $email, string $plan): bool {
-    $d = ['anio' => 'por 12 meses', 'm1' => 'por 1 mes', 'm3' => 'por 3 meses', 'm6' => 'por 6 meses', 'mes' => 'mientras tu suscripción esté activa', 'siempre' => 'para siempre'][$plan] ?? '';
+    $d = ['anio' => 'por 12 meses', 'm3' => 'por 3 meses', 'm6' => 'por 6 meses', 'mes' => 'mientras tu suscripción esté activa', 'siempre' => 'para siempre'][$plan] ?? '';
     return lector_mail($email, "Tu código para entrar al Lector YOYI'R", '¡Gracias por tu compra!', ["Este es tu código para entrar $d:", "*$cod", '1. Tocá el botón de abajo (el código ya va escrito). 2. Creá tu cuenta con Google o con tu correo. 3. Subí tu agenda y empezá a escribir.', 'El código sirve una sola vez y para una sola persona. Después entrás siempre con tu cuenta.', 'In English: this is your access code. Tap the button, then create your account with Google or your email.'], 'Entrar al Lector', lector_link($cod));
 }
 /** Correo simple con botón. Un párrafo que empieza con * se ve como código. */
