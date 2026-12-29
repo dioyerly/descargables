@@ -286,13 +286,14 @@ function lector_google_post(string $ruta, array $d): array {
     return [$r === false ? 0 : $c, json_decode((string)$r, true) ?: []];
 }
 function lector_clave(): string { return hash('sha256', 'lector-drive|' . cfg('google.secret', ''), true); }
+function lector_cerrar(string $t): string { $n = random_bytes(12); $c = openssl_encrypt($t, 'aes-256-gcm', lector_clave(), OPENSSL_RAW_DATA, $n, $g); if ($c === false) throw new RuntimeException('cifrado'); return $n . $g . $c; }
+function lector_abrir(string $b): string { if (strlen($b) < 29) return ''; $t = openssl_decrypt(substr($b, 28), 'aes-256-gcm', lector_clave(), OPENSSL_RAW_DATA, substr($b, 0, 12), substr($b, 12, 16)); return $t === false ? '' : $t; }
 function lector_llave(int $id): string {
     $st = db()->prepare('SELECT llave FROM lector_google WHERE cliente_id=?'); $st->execute([$id]); $b = base64_decode((string)$st->fetchColumn(), true);
-    if (!$b || strlen($b) < 41) return '';
-    $t = sodium_crypto_secretbox_open(substr($b, 24), substr($b, 0, 24), lector_clave()); return $t === false ? '' : $t;
+    return lector_abrir((string)$b);
 }
 function lector_llave_guardar(int $id, string $t): void {
-    $n = random_bytes(24); db()->prepare('REPLACE INTO lector_google (cliente_id, llave) VALUES (?,?)')->execute([$id, base64_encode($n . sodium_crypto_secretbox($t, $n, lector_clave()))]);
+    db()->prepare('REPLACE INTO lector_google (cliente_id, llave) VALUES (?,?)')->execute([$id, base64_encode(lector_cerrar($t))]);
 }
 /** Termina la entrada con Google. Devuelve 'ok', 'sindrive' (no marcó el permiso) o 'no'. */
 function lector_google_entrar(string $code, string $verif, string $nonce): string {
