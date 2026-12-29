@@ -27,6 +27,7 @@ require_once __DIR__ . '/guia.php';
 require_once __DIR__ . '/secciones.php';
 require_once __DIR__ . '/relacionados.php';
 require_once __DIR__ . '/envios.php';
+require_once __DIR__ . '/lector.php';
 
 function h(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
@@ -51,7 +52,7 @@ function theme_style(string $key): string {
     $all = themes(); $t = $all[$key] ?? reset($all);
     return "--bg:{$t['bg']};--bgsolid:{$t['bg']};--glow:{$t['glow']};--fg:{$t['fg']};--fg2:{$t['fg2']};--tag:{$t['tag']};--chip:{$t['chip']}";
 }
-function types(): array { return ['print'=>'Imprimible','digital'=>'Digital (tablet)','both'=>'Imprimible y digital','kit'=>'Kit (varios archivos)','excel'=>'Excel (va en la pestaña Excels)']; }
+function types(): array { return ['print'=>'Imprimible','digital'=>'Digital (tablet)','both'=>'Imprimible y digital','kit'=>'Kit (varios archivos)','excel'=>'Excel (va en la pestaña Excels)','app'=>'App (se entra con código)']; }
 
 function ensure_dirs(): void {
     foreach ([DATA_DIR, UPLOAD_DIR, PRIVATE_DIR] as $d) if (!is_dir($d)) @mkdir($d, 0755, true);

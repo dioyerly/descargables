@@ -22,13 +22,15 @@ if ($jt = order_junta($o)) {
     $q = db()->prepare('SELECT file_name, file_orig, files, ext_url FROM products WHERE id=?');
     foreach (array_slice($jt, 1) as $x) { $q->execute([(int)$x['id']]); if ($r = $q->fetch()) $prods[] = $r + ['t' => $x['t'], 'v' => (string)($x['v'] ?? '')]; }
 }
+$cod = lector_acc_pedido($o);
 $items = [];   // lo que se puede descargar: archivos + link externo
 foreach ($prods as $n => $r) {
     $files = ($d = json_decode((string)$r['files'], true)) && is_array($d) ? $d : []; $pre = $n ? 's' . $n : '';
     if (!$files && $r['file_name'] !== '') $files = [['stored' => $r['file_name'], 'orig' => $r['file_orig'], 'size' => 0]];
     foreach ($files as $i => $fl) if (empty($fl['v']) || ($r['v'] ?? '') === '' || $fl['v'] === $r['v']) $items[] = ['k' => $pre . 'f' . $i, 'p' => $n, 'orig' => $fl['orig'] ?: 'descarga', 'stored' => $fl['stored'], 'size' => (int)($fl['size'] ?? 0), 'g' => (string)($fl['g'] ?? '')];
-    if ($r['ext_url'] !== '' && safe_url($r['ext_url'])) $items[] = ['k' => $pre . 'u', 'p' => $n, 'orig' => 'Enlace de descarga', 'stored' => '', 'size' => 0, 'g' => '', 'url' => $r['ext_url']];
+    if ($r['ext_url'] !== '' && !str_starts_with($r['ext_url'], site_url('lector/')) && safe_url($r['ext_url'])) $items[] = ['k' => $pre . 'u', 'p' => $n, 'orig' => 'Enlace de descarga', 'stored' => '', 'size' => 0, 'g' => '', 'url' => $r['ext_url']];
 }
+if (!$items && $cod !== '') { header('Location: ' . site_url('gracias.php?o=' . $o['code'])); exit; }
 if (!$items) stop('El archivo no está disponible. Escribinos y lo resolvemos.', 500);
 
 $limit = max(1, (int)cfg('download.max', 5)) * count($items);
@@ -41,11 +43,12 @@ if ($pick === '') {   // varios archivos: lista de descarga
 <body class="solo"><header class="pad solid"><a class="logo" href="<?= h($B) ?>/"><img class="mark" src="<?= h($B) ?>/assets/img/logo-emblema.png" alt="" width="34" height="34">EstrategIA<small>Descargables</small></a></header>
 <main class="thanks"><div class="card"><div class="k" style="color:var(--acc)">Tus archivos</div><h1>Descargá <span class="serif"><?= count($items) > 1 ? 'cada uno.' : 'tu archivo.' ?></span></h1>
 <a class="b-guia" href="<?= h($B) ?>/assets/guia/empeza-por-aca.pdf?v=<?= (string)@filemtime(__DIR__ . '/assets/guia/empeza-por-aca.pdf') ?>" download="Empeza por aca - Guia de uso.pdf"><img src="<?= h($B) ?>/assets/guia/empeza-por-aca.webp" alt="" width="66" height="117"><span><b>Primero descargá esta guía</b><small>Te explica cómo abrir, escribir e imprimir lo que compraste, paso a paso. Se lee en tres minutos.</small><em>Descargar la guía</em></span></a>
+<?php if ($cod !== ''): ?><a class="b-guia" href="<?= h(lector_link($cod)) ?>"><span><b>Tu código para el Lector YOYI'R:<br><span style="white-space:nowrap;letter-spacing:1px"><?= h($cod) ?></span></b><small>Entrá, creá tu cuenta y subí tus agendas para escribirlas ahí. Sirve una sola vez.</small><em>Entrar al Lector</em></span></a><?php endif; ?>
 <h2 class="b-t">Después, <?= count($items) > 1 ? 'tus archivos' : 'tu archivo' ?></h2>
 <?php if (count($prods) === 1): ?><p><b><?= h($o['product_title']) ?></b></p><?php endif; ?>
 <?php $corto = fn(string $o): string => trim((string)preg_replace('/^.* - /u', '', pathinfo($o, PATHINFO_FILENAME)));
 $url = fn(array $it): string => $B . '/descargar.php?t=' . $t . '&f=' . $it['k'];
-$hayGr = false; foreach ($prods as $n => $r): $gr = []; $suy = array_filter($items, fn($x) => $x['p'] === $n); foreach ($suy as $it) if ($it['g'] !== '') { $gr[$it['g']][] = $it; $hayGr = true; }
+$hayGr = false; foreach ($prods as $n => $r): $gr = []; if (!array_filter($items, fn($x) => $x['p'] === $n)) continue; $suy = array_filter($items, fn($x) => $x['p'] === $n); foreach ($suy as $it) if ($it['g'] !== '') { $gr[$it['g']][] = $it; $hayGr = true; }
 if (count($prods) > 1): ?><h2 class="b-t b-t2"><?= h($r['t'] . (!empty($r['v']) ? ' (' . $r['v'] . ')' : '')) ?></h2><?php endif; ?>
 <ul class="bajar"><?php foreach ($suy as $it): if ($it['g'] !== '') continue; ?><li><span><b><?= h(isset($it['url']) ? $it['orig'] : $corto($it['orig'])) ?></b><small><?= h(isset($it['url']) ? 'Se abre en otra página' : file_kind($it['orig'])) ?><?= $it['size'] ? ' · ' . h(human_size($it['size'])) : '' ?></small></span><a class="btn" href="<?= h($url($it)) ?>" aria-label="Descargar <?= h($corto($it['orig'])) ?>">Descargar</a></li><?php endforeach; ?></ul>
 <?php if ($gr): ?><h2 class="b-t">Imágenes sueltas</h2><p class="b-p">Tocá una imagen para descargarla. Bajá solo las que te gusten.</p>

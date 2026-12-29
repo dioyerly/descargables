@@ -3,7 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/lib/bootstrap.php';
 gratis_ready(); // agrega la tabla de códigos y la marca «gratis» si faltan (no borra nada)
 $allProducts = tienda_products();
-$products = array_values(array_filter($allProducts, fn($p) => !empty($p['visible']) && !empty($p['images']) && empty($p['gratis']) && ($p['type'] ?? '') !== 'excel'));
+$products = array_values(array_filter($allProducts, fn($p) => !empty($p['visible']) && !empty($p['images']) && empty($p['gratis']) && !in_array($p['type'] ?? '', ['excel', 'app'], true)));
+$lector = lector_producto($allProducts); // la app para abrir agendas: va en Apps web y se ofrece en Agendas y en Cuadernos
 // Pestaña Excels: los gratis (se entregan con código) y los de pago (tipo Excel), mezclados por orden
 $excelList = array_merge(
   array_map(fn($g) => $g + ['_free' => true], gratis_products()),
@@ -15,7 +16,9 @@ $totalPages = array_sum(array_map(fn($p) => (int)($p['pages'] ?? 0), $products))
 $heroImgs = [];
 foreach ($products as $p) foreach ($p['images'] as $im) $heroImgs[] = 'uploads/' . rawurlencode($im);
 $v = (string)max((int)@filemtime(__DIR__ . '/assets/js/site.js'), (int)@filemtime(__DIR__ . '/assets/css/site.css'));
-$apps = showcase_load('apps', true); $landings = showcase_load('landings', true); $micro = showcase_load('micro', true); $soon = showcase_load('soon', true);
+$apps = showcase_load('apps', true); $landings = showcase_load('landings', true);
+if ($lector) array_unshift($apps, ['id' => $lector['id'], 'title' => titulo_plano($lector), 'desc' => $lector['desc'], 'link' => site_url('lector/'), 'tags' => $lector['meta'], 'images' => $lector['images'], 'html' => '', 'price' => '', 'pr' => (float)$lector['price']]);
+ $micro = showcase_load('micro', true); $soon = showcase_load('soon', true);
 /* imágenes del inicio: una de cada producto primero (no falta ninguno), después segundas fotos hasta el tope */
 $pick = function (array $items, int $cap): array {
     $o = []; $max = 0; foreach ($items as $it) $max = max($max, count($it['images'] ?? []));
@@ -50,6 +53,9 @@ if ($ver) {
     if ($de) $shImg = 'uploads/' . rawurlencode($de[0]['images'][0]);
 }
 $tabs = function () use ($SEC, $act) { foreach ($SEC as $k => $x) echo '<a href="' . h(seccion_url($k)) . '" data-sec="' . h($k) . '"' . ($k === $act ? ' class="on" aria-current="page"' : '') . '>' . h($x[1]) . '</a>'; };
+$oferta_app = function () use ($lector) { if (!$lector) return; ?>
+<div class="pad"><a class="ofapp" href="<?= h(site_url('lector/')) ?>" data-trk="click:Lector en sección"><img src="uploads/<?= h(rawurlencode($lector['images'][0])) ?>" alt="" width="220" height="220" loading="lazy"><span><b>¿No tenés dónde abrirla? Sumá el Lector YOYI'R</b><small>La app para abrir, escribir y decorar tus agendas en el teléfono, la tablet o la computadora. Entrás con un código que te llega al correo. La agregás al comprar cualquier agenda o cuaderno, o la comprás sola.</small></span><em><?= h(format_price((float)$lector['price'])) ?><i>por un año</i></em></a></div>
+<?php };
 $chips = function (string $sec, array $ops) use ($act, $sub) {
     echo '<nav class="filtros" aria-label="Filtrar"><a href="' . h(seccion_url($sec)) . '" data-sub=""' . ($sub === '' || $act !== $sec ? ' class="on"' : '') . '>Todo</a>';
     foreach ($ops as $k => $n) echo '<a href="' . h(seccion_url($sec, $k)) . '" data-sub="' . h($k) . '"' . ($act === $sec && $sub === $k ? ' class="on"' : '') . '>' . (isset(temas()[$k]) ? '<img src="assets/img/temas/' . h($k) . '.webp" alt="" width="28" height="28">' : '') . h($n) . '</a>';
@@ -100,6 +106,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
   <div class="sechead pad"><h2>Agendas e imprimibles</h2><p>Elegí según cómo la vas a usar: en el teléfono o la tablet, en el navegador o en papel. La comprás y la descargás en el momento.</p><?php if ($of = promo()): ?><p class="pnota"><b>Oferta de las fiestas:</b> agendas a <?= h(format_price($of['precio'])) ?><?php if ($of['kit'] > 0 && array_filter($agendas, fn($p) => $p['type'] === 'kit')): ?> y kits a <?= h(format_price($of['kit'])) ?><?php endif; ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
   <p class="sinenv"><b>Todo es digital.</b> No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís. <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
   <?php $chips('agendas', $subs['agendas']); ?></div>
+  <?php $oferta_app(); ?>
   <div class="pad"><?php if (!$agendas): ?><p class="empty">Pronto vas a encontrar acá nuestros descargables.</p><?php endif; ?>
   <?php foreach (usos() as $k => $u) grupo($k, $u[1], $u[2], array_filter($agendas, fn($p) => uso_de($p) === $k)); ?></div>
 </section>
@@ -108,6 +115,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
   <div class="sechead pad"><h2>Cuadernos para imprimir</h2><p>Juegos y ejercicios para hacer en casa, solos o en familia. Los de memoria, atención y bienestar son de Mente Clara, nuestra línea de apoyo, y no reemplazan a un profesional de la salud.</p><?php if ($of): ?><p class="pnota"><b>Oferta de las fiestas:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
   <p class="sinenv"><b>Todo es digital.</b> No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís. <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
   <?php $chips('mente-clara', temas()); ?></div>
+  <?php $oferta_app(); ?>
   <div class="pad"><div class="grupo suelto" data-grupo="mc-cuadernos"><div class="tjs"><?php foreach ($mente as $p) tarjeta($p); ?></div></div>
   <p class="cruce">¿Buscás una agenda de Mente Clara? <a href="<?= h(seccion_url('agendas', 'mente-clara')) ?>">Están en Agendas</a></p></div>
 </section>
@@ -122,7 +130,7 @@ function app_band(array $a, int $n, string $kind, callable $ask): void {
     <div class="app-info"><div class="k"><?= $label ?> · <?= str_pad((string)($n + 1), 2, '0', STR_PAD_LEFT) ?></div>
       <h3><?= h($a['title']) ?></h3><p><?= h($a['desc']) ?></p>
       <?php if (($a['price'] ?? '') !== ''): $uv = usd_amount((string)$a['price']); $ars = $uv > 0 ? usd_to_ars($uv) : 0; ?><div class="aprice"><small>Desde aprox.</small><b><?= h($uv > 0 ? usd_label($uv) . ($ars > 0 ? ' - ARS ' . number_format($ars, 0, ',', '.') : '') : $a['price']) ?></b><?php if ($ars > 0): ?><span class="ars">Pesos al dólar <?= h(strtolower(explode(' (', dolar_types()[dolar_type()] ?? 'oficial')[0])) ?> de hoy</span><?php endif; ?><em>Es una aproximación: depende de qué tan a medida sea el pedido.</em></div><?php endif; ?>
-      <?php if ($kind === 'excel' && ($a['pr'] ?? 0) > 0): ?><div class="aprice"><b><?= h(format_price((float)$a['pr'])) ?></b></div><?php endif; ?>
+      <?php if (($a['pr'] ?? 0) > 0): ?><div class="aprice"><b><?= h(format_price((float)$a['pr'])) ?></b><?php if ($a['id'] === LECTOR_SLUG): ?><span class="ars">Por un año. También hay plan por mes.</span><?php endif; ?></div><?php endif; ?>
       <?php if ($a['tags']): ?><div class="atags"><?php foreach ($a['tags'] as $t): ?><span><?= h($t) ?></span><?php endforeach; ?></div><?php endif; ?>
       <?php if ($kind === 'soon'): ?><form class="aviso-form" data-aviso="<?= h($a['id']) ?>" action="aviso.php" method="post" novalidate>
           <input type="email" name="email" required maxlength="190" placeholder="Tu mail" autocomplete="email" aria-label="Tu mail">
@@ -151,7 +159,7 @@ function app_band(array $a, int $n, string $kind, callable $ask): void {
   </article>
 <?php } ?>
 <?php
-$askApp = fn($a) => $a['link'] !== '' ? [$a['link'], 'Ver app ↗'] : [$waMsg('Hola! Me interesa la app "' . $a['title'] . '".'), 'Me interesa'];
+$askApp = fn($a) => $a['id'] === LECTOR_SLUG ? [$a['link'], 'Ver y comprar ↗'] : ($a['link'] !== '' ? [$a['link'], 'Ver app ↗'] : [$waMsg('Hola! Me interesa la app "' . $a['title'] . '".'), 'Me interesa']);
 $askMicro = fn($m) => [$waMsg('Hola! Me gustó la micro app "' . $m['title'] . '". Quiero algo así para mi negocio.'), 'Quiero algo así'];
 $askSoon = fn($x) => ['#', ''];
 $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó la landing "' . $l['title'] . '". Quiero una para mi negocio.'), 'Quiero una igual'];

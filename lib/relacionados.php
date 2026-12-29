@@ -52,6 +52,8 @@ function relacionados(array $p, array $todos): array {
     foreach ($l as [$n, , $o]) {
         if ($n >= 10 && count($sumar) < 3 && (float)$p['price'] > 0 && product_for_sale($o)) $sumar[] = $o; elseif (count($mas) < 8) $mas[] = $o;
     }
+    // la app para abrir las agendas se ofrece siempre, primera (menos en Excel y en las que ya se completan en el navegador)
+    if ($p['type'] !== 'excel' && !($p['type'] === 'both' && !es_mc($p)) && (float)$p['price'] > 0 && ($app = lector_producto($todos))) array_unshift($sumar, $app);
     return ['sumar' => $sumar, 'mas' => $mas, 'kit' => $kit];
 }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib/bootstrap.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { header('Location: ' . base_path() . '/'); exit; }
 $slug = (string)($_POST['slug'] ?? '');
-$back = product_url($slug);
+$back = $slug === LECTOR_SLUG ? site_url('lector/') : product_url($slug);
 $fail = function (string $m) use ($back) { header('Location: ' . $back . '?err=' . rawurlencode($m) . '#comprar'); exit; };
 if (!empty($_POST['web'])) exit; // trampa para bots
 if (!db_ready() || !(mp_configured() || pp_configured())) $fail('La compra no está disponible por ahora.');
@@ -18,7 +18,7 @@ if ((int)$st->fetchColumn() >= 15) $fail('Demasiados intentos. Probá de nuevo e
 $p = con_modelo($p, (string)(is_string($_POST['modelo'] ?? null) ? $_POST['modelo'] : ''));
 if (!$p) $fail('Elegí un color antes de comprar.');
 $mas = [];
-foreach (array_slice(array_unique(array_filter((array)($_POST['mas'] ?? []), 'is_string')), 0, 3) as $s) {   // lo que sumó a la misma compra
+foreach (array_slice(array_unique(array_filter((array)($_POST['mas'] ?? []), 'is_string')), 0, 4) as $s) {   // lo que sumó a la misma compra
     $o = find_product(tienda_products(), $s);
     if (!$o || $o['id'] === $p['id'] || !$o['visible'] || !product_for_sale($o)) $fail('Uno de los productos que sumaste ya no está a la venta. No se hizo ningún cobro.');
     $o = con_modelo($o, (string)(is_string($_POST['modelo_de'][$s] ?? null) ? $_POST['modelo_de'][$s] : ''));

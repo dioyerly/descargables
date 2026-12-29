@@ -1,13 +1,14 @@
 <?php
 declare(strict_types=1);
-// Lector YOYI'R: qué PDF son de la casa (gratis), cuentas por correo y plan para usar otras agendas.
+// Lector YOYI'R: se compra en la tienda, se entra con un código y recién ahí se crea la cuenta.
+const LECTOR_SLUG = 'lector-yoyir';
 
 function lector_ready(): bool {
     static $ok = null;
     if ($ok !== null) return $ok;
     if (!db_ready() || !extras_ready()) return $ok = false;
     $pdo = db(); $e = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
-    try { $pdo->query('SELECT 1 FROM lector_etsy LIMIT 1'); }
+    try { $pdo->query('SELECT codigo, (SELECT email FROM lector_pagos LIMIT 1) FROM lector_accesos LIMIT 1'); }
     catch (Throwable $x) {
         try {
             $pdo->exec("CREATE TABLE IF NOT EXISTS lector_huellas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, sha CHAR(64) NOT NULL UNIQUE, huella CHAR(64) NOT NULL DEFAULT '', nombre VARCHAR(190) NOT NULL DEFAULT '', arch VARCHAR(190) NOT NULL DEFAULT '', usos INT NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (huella), INDEX (arch))$e");
@@ -18,6 +19,9 @@ function lector_ready(): bool {
             $pdo->exec("CREATE TABLE IF NOT EXISTS lector_pagos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code CHAR(32) NOT NULL UNIQUE, cliente_id INT UNSIGNED NOT NULL, plan VARCHAR(10) NOT NULL, monto DECIMAL(12,2) NOT NULL, moneda CHAR(3) NOT NULL DEFAULT 'ARS', metodo VARCHAR(10) NOT NULL, estado VARCHAR(20) NOT NULL DEFAULT 'pending', ref VARCHAR(80) NOT NULL DEFAULT '', pago_id VARCHAR(60) NOT NULL DEFAULT '', created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, pagado_at DATETIME NULL, INDEX (cliente_id, estado))$e");
             $pdo->exec("CREATE TABLE IF NOT EXISTS lector_google (cliente_id INT UNSIGNED PRIMARY KEY, llave TEXT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)$e");
             $pdo->exec("CREATE TABLE IF NOT EXISTS lector_etsy (pedido VARCHAR(20) PRIMARY KEY, cliente_id INT UNSIGNED NOT NULL, estado VARCHAR(10) NOT NULL DEFAULT 'nuevo', antes DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (cliente_id))$e");
+            // códigos de acceso: uno por compra, para una sola persona
+            $pdo->exec("CREATE TABLE IF NOT EXISTS lector_accesos (codigo VARCHAR(20) PRIMARY KEY, origen VARCHAR(10) NOT NULL, plan VARCHAR(10) NOT NULL, orden VARCHAR(40) NULL UNIQUE, email VARCHAR(190) NOT NULL DEFAULT '', estado VARCHAR(10) NOT NULL DEFAULT 'libre', cliente_id INT UNSIGNED NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, usado_at DATETIME NULL, INDEX (cliente_id))$e");
+            try { $pdo->query('SELECT email FROM lector_pagos LIMIT 1'); } catch (Throwable $z) { $pdo->exec("ALTER TABLE lector_pagos ADD email VARCHAR(190) NOT NULL DEFAULT ''"); }
         } catch (Throwable $y) { error_log('lector_ready: ' . $y->getMessage()); return $ok = false; }
     }
     return $ok = true;
@@ -168,12 +172,12 @@ function lector_pago(string $code): ?array { if (!preg_match('/^[a-f0-9]{32}$/',
 /** Empieza el pago y devuelve la dirección donde se paga. */
 function lector_pagar(array $c, string $plan, string $metodo, string $mailMp): string {
     $pr = lector_precios(); $pdo = db(); $code = bin2hex(random_bytes(16));
-    $nuevo = fn(float $monto, string $mon, string $met) => $pdo->prepare('INSERT INTO lector_pagos (code, cliente_id, plan, monto, moneda, metodo) VALUES (?,?,?,?,?,?)')->execute([$code, $c['id'], $plan, $monto, $mon, $met]);
+    $nuevo = fn(float $monto, string $mon, string $met) => $pdo->prepare('INSERT INTO lector_pagos (code, cliente_id, plan, monto, moneda, metodo, email) VALUES (?,?,?,?,?,?,?)')->execute([$code, $c['id'], $plan, $monto, $mon, $met, $c['email']]);
     $ref = fn(string $r) => $pdo->prepare('UPDATE lector_pagos SET ref=? WHERE code=?')->execute([$r, $code]);
     $volver = site_url('lector/volver.php?p=' . $code);
     if ($plan === 'mes') {
         $st = $pdo->prepare("SELECT 1 FROM lector_pagos WHERE cliente_id=? AND plan='mes' AND estado='activo'"); $st->execute([$c['id']]);
-        if ($st->fetchColumn()) throw new RuntimeException('ya activo');
+        if ($c['id'] && $st->fetchColumn()) throw new RuntimeException('ya activo');
         if ($metodo === 'paypal') {
             $usd = (float)($pr['ext']->USD['mes'] ?? 0); if ($usd < 1) throw new RuntimeException('sin precio');
             $pid = lector_pp_plan($usd); $nuevo($usd, 'USD', 'pp');
@@ -242,7 +246,8 @@ function lector_revisar(array $p): void {
         if ($s === 'authorized') {
             db()->prepare("UPDATE lector_pagos SET estado='activo', pagado_at=COALESCE(pagado_at, NOW()) WHERE id=?")->execute([$p['id']]);
             db()->prepare('UPDATE lector_clientes SET hasta=GREATEST(COALESCE(hasta, NOW()), ?) WHERE id=?')->execute([date('Y-m-d H:i:s', max(time(), $prox) + 3 * 86400), $p['cliente_id']]);   // 3 días de margen por si el cobro demora
-            if ($p['estado'] !== 'activo' && ($c = lector_cliente_id((int)$p['cliente_id']))) notify_owner("Lector YOYI'R: suscripción nueva", "Cliente: {$c['email']}\r\nMonto por mes: {$p['moneda']} {$p['monto']}\r\n");
+            if (!(int)$p['cliente_id']) lector_acc_nuevo('mes', 'mes', 'M' . $p['code'], (string)$p['email']);   // todavía sin cuenta: le mandamos el código
+            if ($p['estado'] !== 'activo' && ($c = lector_cliente_id((int)$p['cliente_id']) ?? ['email' => $p['email']])) notify_owner("Lector YOYI'R: suscripción nueva", "Cliente: {$c['email']}\r\nMonto por mes: {$p['moneda']} {$p['monto']}\r\n");
         } elseif (in_array($s, ['cancelled', 'paused'], true)) db()->prepare('UPDATE lector_pagos SET estado=? WHERE id=?')->execute([$s === 'paused' ? 'pausado' : 'cancelado', $p['id']]);
     } elseif ($p['metodo'] === 'pp') {
         if ($p['ref'] === '') return;
@@ -261,9 +266,9 @@ function lector_al_dia(array $c, int $min = 180): array {
     return lector_cliente_id((int)$c['id']) ?? $c;
 }
 function lector_estado(?array $c): array {
-    $g = lector_google_ok(); if (!$c) return ['email' => '', 'hasta' => 0, 'renueva' => false, 'google' => $g, 'drive' => false, 'siempre' => false];
+    $g = lector_google_ok(); if (!$c) return ['email' => '', 'hasta' => 0, 'renueva' => false, 'google' => $g, 'drive' => false, 'siempre' => false, 'acceso' => false, 'espera' => false];
     $st = db()->prepare("SELECT 1 FROM lector_pagos WHERE cliente_id=? AND plan='mes' AND estado='activo'"); $st->execute([$c['id']]);
-    return ['email' => $c['email'], 'hasta' => $c['hasta'] ? (int)strtotime((string)$c['hasta']) : 0, 'renueva' => (bool)$st->fetchColumn(), 'google' => $g, 'drive' => $g && lector_llave((int)$c['id']) !== '', 'siempre' => (string)$c['hasta'] >= '2090'];
+    return ['email' => $c['email'], 'hasta' => $c['hasta'] ? (int)strtotime((string)$c['hasta']) : 0, 'renueva' => (bool)$st->fetchColumn(), 'google' => $g, 'drive' => $g && lector_llave((int)$c['id']) !== '', 'siempre' => (string)$c['hasta'] >= '2090', 'acceso' => !empty($c['hasta']), 'espera' => empty($c['hasta']) && lector_etsy_espera((int)$c['id'])];
 }
 function lector_cancelar(array $c): void {
     $st = db()->prepare("SELECT * FROM lector_pagos WHERE cliente_id=? AND plan='mes' AND estado IN ('activo','pausado')"); $st->execute([$c['id']]);
@@ -339,31 +344,117 @@ function lector_drive_soltar(array $c): void {
     db()->prepare('DELETE FROM lector_google WHERE cliente_id=?')->execute([$c['id']]);
 }
 
-/* ---------- Etsy: un pedido = una persona, para siempre ---------- */
+/* ---------- Etsy: un pedido = una persona, para siempre. Entra cuando el pedido está confirmado ---------- */
 const LECTOR_SIEMPRE = '2099-12-31 23:59:59';
-/** Activa el acceso con el número de pedido. Devuelve '' o el motivo. */
+function lector_etsy_espera(int $id): bool { $st = db()->prepare("SELECT 1 FROM lector_etsy WHERE cliente_id=? AND estado='nuevo'"); $st->execute([$id]); return (bool)$st->fetchColumn(); }
+function lector_firma(string $pedido): string {
+    if (($k = setting('lector_firma', '')) === '') setting_set('lector_firma', $k = bin2hex(random_bytes(24)));
+    return substr(hash_hmac('sha256', 'etsy|' . $pedido, $k), 0, 40);
+}
+/** Deja el pedido esperando confirmación. Devuelve '' o el motivo. */
 function lector_etsy(array $c, string $pedido): string {
-    if (!preg_match('/^\d{9,12}$/', $pedido)) return 'pedido_mal';
+    if (!preg_match('/^\d{9,12}$/', $pedido)) return 'codigo_mal';
     $pdo = db();
     $st = $pdo->prepare('SELECT * FROM lector_etsy WHERE pedido=?'); $st->execute([$pedido]); $e = $st->fetch() ?: null;
     if ($e && (int)$e['cliente_id'] === (int)$c['id'] && $e['estado'] !== 'no') return '';
-    if ($e && $e['estado'] !== 'no') return 'pedido_usado';
+    if ($e && $e['estado'] !== 'no') return 'codigo_usado';
     $st = $pdo->prepare("SELECT COUNT(*) FROM lector_etsy WHERE cliente_id=? AND estado='no'"); $st->execute([$c['id']]);
-    if ($st->fetchColumn()) return 'pedido_ayuda';
-    if ((string)$c['hasta'] >= '2090') return '';
-    $pdo->beginTransaction();
-    try {
-        if ($e) { $u = $pdo->prepare("UPDATE lector_etsy SET cliente_id=?, estado='nuevo', antes=?, created_at=NOW() WHERE pedido=? AND estado='no'"); $u->execute([$c['id'], $c['hasta'], $pedido]); }
-        else { $u = $pdo->prepare('INSERT IGNORE INTO lector_etsy (pedido, cliente_id, antes) VALUES (?,?,?)'); $u->execute([$pedido, $c['id'], $c['hasta']]); }
-        if (!$u->rowCount()) { $pdo->rollBack(); return 'pedido_usado'; }
-        $pdo->prepare('UPDATE lector_clientes SET hasta=? WHERE id=?')->execute([LECTOR_SIEMPRE, $c['id']]); $pdo->commit();
-    } catch (Throwable $x) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $x; }
-    notify_owner("Lector YOYI'R: pedido de Etsy $pedido", "Cliente: {$c['email']}\r\nPedido de Etsy: $pedido\r\n" . ($e ? "Ojo: ese pedido ya lo habías rechazado antes.\r\n" : '') . "\r\nYa tiene acceso. Fijate que el pedido exista en tu tienda de Etsy y confirmalo o rechazalo acá:\r\n" . site_url('admin/lector.php') . "\r\n");
+    if ($st->fetchColumn()) return 'codigo_ayuda';
+    if ($e) { $u = $pdo->prepare("UPDATE lector_etsy SET cliente_id=?, estado='nuevo', antes=?, created_at=NOW() WHERE pedido=? AND estado='no'"); $u->execute([$c['id'], $c['hasta'], $pedido]); }
+    else { $u = $pdo->prepare('INSERT IGNORE INTO lector_etsy (pedido, cliente_id, antes) VALUES (?,?,?)'); $u->execute([$pedido, $c['id'], $c['hasta']]); }
+    if (!$u->rowCount()) return 'codigo_usado';
+    notify_owner("CONFIRMAR: pedido de Etsy $pedido", "Alguien compró el Lector en Etsy y está esperando para entrar.\r\n\r\nPedido: $pedido\r\nCorreo: {$c['email']}\r\n" . ($e ? "Ojo: ese pedido ya lo habías rechazado antes.\r\n" : '') . "\r\nMirá que el pedido exista en tu Etsy y confirmalo acá (un toque, sin contraseña):\r\n" . site_url('lector/confirmar.php?p=' . $pedido . '&k=' . lector_firma($pedido)) . "\r\n");
     return '';
 }
 function lector_etsy_marcar(string $pedido, bool $ok): void {
-    $st = db()->prepare('SELECT * FROM lector_etsy WHERE pedido=?'); $st->execute([$pedido]); $e = $st->fetch(); if (!$e) return;
-    if (!$ok && $e['estado'] !== 'no') db()->prepare('UPDATE lector_clientes SET hasta=? WHERE id=? AND hasta >= ?')->execute([$e['antes'], $e['cliente_id'], '2090-01-01']);
-    if ($ok && $e['estado'] === 'no') db()->prepare('UPDATE lector_clientes SET hasta=? WHERE id=?')->execute([LECTOR_SIEMPRE, $e['cliente_id']]);
+    $st = db()->prepare('SELECT * FROM lector_etsy WHERE pedido=?'); $st->execute([$pedido]); $e = $st->fetch(); if (!$e || $e['estado'] === ($ok ? 'ok' : 'no')) return;
     db()->prepare('UPDATE lector_etsy SET estado=? WHERE pedido=?')->execute([$ok ? 'ok' : 'no', $pedido]);
+    if ($ok) {
+        db()->prepare('UPDATE lector_clientes SET hasta=? WHERE id=?')->execute([LECTOR_SIEMPRE, $e['cliente_id']]);
+        if ($c = lector_cliente_id((int)$e['cliente_id'])) lector_mail((string)$c['email'], "Your Lector YOYI'R access is ready", 'Your access is ready', ["We've confirmed your Etsy order. You can now open and write in any planner."], 'Open the app', site_url('lector/'), 'en');
+    } elseif ($e['estado'] === 'ok') db()->prepare('UPDATE lector_clientes SET hasta=? WHERE id=? AND hasta >= ?')->execute([$e['antes'], $e['cliente_id'], '2090-01-01']);
+}
+
+/* ---------- Códigos de acceso ---------- */
+function lector_acc(string $codigo): ?array { $st = db()->prepare('SELECT * FROM lector_accesos WHERE codigo=?'); $st->execute([$codigo]); return $st->fetch() ?: null; }
+/** «yoyi 7k3m p9qx» → YOYI-7K3M-P9QX. Un número largo es un pedido de Etsy. '' = no parece un código. */
+function lector_acc_limpio(string $t): string {
+    $t = strtoupper((string)preg_replace('/[^A-Za-z0-9]/', '', $t));
+    if (preg_match('/^\d{9,12}$/', $t)) return $t;
+    return preg_match('/^YOYI([A-Z0-9]{4})([A-Z0-9]{4})$/', $t, $m) ? "YOYI-$m[1]-$m[2]" : '';
+}
+/** Crea el código de una compra (uno solo por $orden) y lo manda por correo. Devuelve el código. */
+function lector_acc_nuevo(string $origen, string $plan, ?string $orden, string $email, bool $mail = true): string {
+    if ($orden !== null) { $st = db()->prepare('SELECT codigo FROM lector_accesos WHERE orden=?'); $st->execute([$orden]); if ($c = $st->fetchColumn()) return (string)$c; }
+    $l = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; $x = ''; for ($i = 0; $i < 8; $i++) $x .= $l[random_int(0, strlen($l) - 1)];
+    $cod = 'YOYI-' . substr($x, 0, 4) . '-' . substr($x, 4);
+    $u = db()->prepare('INSERT IGNORE INTO lector_accesos (codigo, origen, plan, orden, email) VALUES (?,?,?,?,?)'); $u->execute([$cod, $origen, $plan, $orden, $email]);
+    if (!$u->rowCount()) return $orden !== null ? lector_acc_nuevo($origen, $plan, $orden, $email, false) : lector_acc_nuevo($origen, $plan, null, $email, $mail);
+    if ($mail && $email !== '') lector_acc_mail($cod, $email, $plan);
+    return $cod;
+}
+function lector_link(string $cod): string { return site_url('lector/#c=' . $cod); }
+function lector_acc_mail(string $cod, string $email, string $plan): bool {
+    $d = ['anio' => 'por un año', 'mes' => 'mientras tu suscripción esté activa', 'siempre' => 'para siempre'][$plan] ?? '';
+    return lector_mail($email, "Tu código para entrar al Lector YOYI'R", '¡Gracias por tu compra!', ["Este es tu código para entrar $d:", "*$cod", '1. Tocá el botón de abajo (el código ya va escrito). 2. Creá tu cuenta con Google o con tu correo. 3. Subí tu agenda y empezá a escribir.', 'El código sirve una sola vez y para una sola persona. Después entrás siempre con tu cuenta.', 'In English: this is your access code. Tap the button, then create your account with Google or your email.'], 'Entrar al Lector', lector_link($cod));
+}
+/** Correo simple con botón. Un párrafo que empieza con * se ve como código. */
+function lector_mail(string $para, string $asunto, string $tit, array $ps, string $bt, string $url, string $lang = 'es'): bool {
+    $from = (string)cfg('mail_from', 'no-responder@' . ($_SERVER['HTTP_HOST'] ?? 'localhost')); $sep = 'eia' . bin2hex(random_bytes(12));
+    $txt = $tit . "\r\n\r\n" . implode("\r\n\r\n", array_map(fn($p) => ltrim($p, '*'), $ps)) . "\r\n\r\n$bt:\r\n$url\r\n\r\nLector YOYI'R";
+    $html = '<!doctype html><html lang="' . $lang . '"><body style="margin:0;background:#ece7f5;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#2e2a45"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:520px;background:#ffffff;border-radius:18px"><tr><td style="padding:32px 28px;font-size:16px;line-height:1.55"><p style="margin:0 0 6px;color:#6f5bb5;font-weight:bold">Lector YOYI\'R</p><h1 style="margin:0 0 16px;font-size:26px;line-height:1.2">' . h($tit) . '</h1>'
+        . implode('', array_map(fn($p) => $p[0] === '*' ? '<p style="margin:0 0 18px;background:#efeaf9;border-radius:14px;padding:18px;text-align:center;font-size:26px;font-weight:bold;letter-spacing:2px">' . h(substr($p, 1)) . '</p>' : '<p style="margin:0 0 14px">' . h($p) . '</p>', $ps))
+        . '<p style="margin:22px 0"><a href="' . h($url) . '" style="display:inline-block;background:#6f5bb5;color:#ffffff;text-decoration:none;font-weight:bold;font-size:17px;padding:15px 30px;border-radius:99px">' . h($bt) . '</a></p><p style="margin:0;font-size:13px;color:#6c6780">' . h($url) . '</p></td></tr></table></td></tr></table></body></html>';
+    $pt = fn(string $t, string $c): string => "--$sep\r\nContent-Type: $t; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($c));
+    return @mail($para, mb_encode_mimeheader($asunto, 'UTF-8', 'B', "\r\n"), $pt('text/plain', $txt) . $pt('text/html', $html) . "--$sep--\r\n", "From: Lector YOYIR <$from>\r\nReply-To: " . biz()['email'] . "\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$sep\"");
+}
+/** ¿Sirve este código? '' o el motivo (no lo gasta). */
+function lector_acc_probar(string $cod): string {
+    if ($cod === '') return 'codigo_mal';
+    if (ctype_digit($cod)) { $st = db()->prepare("SELECT 1 FROM lector_etsy WHERE pedido=? AND estado<>'no'"); $st->execute([$cod]); return $st->fetchColumn() ? 'codigo_usado' : ''; }
+    $a = lector_acc($cod); if (!$a || $a['estado'] === 'anulado') return 'codigo_no';
+    return $a['estado'] === 'libre' ? '' : 'codigo_usado';
+}
+/** Usa el código en esta cuenta. '' o el motivo. */
+function lector_acc_canjear(array $c, string $cod): string {
+    if ($cod !== '' && ctype_digit($cod)) return lector_etsy($c, $cod);
+    if ($cod === '') return 'codigo_mal';
+    $a = lector_acc($cod); if (!$a || $a['estado'] === 'anulado') return 'codigo_no';
+    if ($a['estado'] === 'usado') return (int)$a['cliente_id'] === (int)$c['id'] ? '' : 'codigo_usado';
+    $u = db()->prepare("UPDATE lector_accesos SET estado='usado', cliente_id=?, usado_at=NOW() WHERE codigo=? AND estado='libre'"); $u->execute([$c['id'], $cod]);
+    if (!$u->rowCount()) return 'codigo_usado';
+    if ($a['plan'] === 'siempre') db()->prepare('UPDATE lector_clientes SET hasta=? WHERE id=?')->execute([LECTOR_SIEMPRE, $c['id']]);
+    elseif ($a['plan'] === 'mes') {
+        db()->prepare('UPDATE lector_pagos SET cliente_id=? WHERE code=?')->execute([$c['id'], substr((string)$a['orden'], 1)]);
+        db()->prepare('UPDATE lector_clientes SET hasta=GREATEST(COALESCE(hasta, NOW()), NOW() + INTERVAL 3 DAY) WHERE id=?')->execute([$c['id']]);   // y ahora la fecha real, según el pago
+        try { if ($p = lector_pago(substr((string)$a['orden'], 1))) lector_revisar($p); } catch (Throwable $e) { error_log('lector canje: ' . $e->getMessage()); }
+    } else db()->prepare('UPDATE lector_clientes SET hasta=IF(hasta >= ?, hasta, DATE_ADD(GREATEST(NOW(), COALESCE(hasta, NOW())), INTERVAL 1 YEAR)) WHERE id=?')->execute(['2090-01-01', $c['id']]);
+    return '';
+}
+/** Si se devuelve el dinero, el código deja de servir y se quita lo que había sumado. */
+function lector_acc_anular(string $campo, string $v): void {
+    if (!lector_ready()) return;
+    $st = db()->prepare('SELECT * FROM lector_accesos WHERE ' . ($campo === 'orden' ? 'orden' : 'codigo') . '=?'); $st->execute([$v]); $a = $st->fetch(); if (!$a) return;
+    $u = db()->prepare("UPDATE lector_accesos SET estado='anulado' WHERE codigo=? AND estado<>'anulado'"); $u->execute([$a['codigo']]); if (!$u->rowCount() || $a['estado'] !== 'usado') return;
+    if ($a['plan'] === 'siempre') db()->prepare('UPDATE lector_clientes SET hasta=NOW() WHERE id=? AND hasta >= ?')->execute([$a['cliente_id'], '2090-01-01']);
+    elseif ($a['plan'] === 'anio') db()->prepare('UPDATE lector_clientes SET hasta=DATE_SUB(hasta, INTERVAL 1 YEAR) WHERE id=? AND hasta < ?')->execute([$a['cliente_id'], '2090-01-01']);
+}
+
+/* ---------- La app como producto de la tienda ---------- */
+function lector_producto(?array $l = null): ?array { $p = find_product($l ?? tienda_products(), LECTOR_SLUG); return $p && $p['visible'] && $p['images'] && product_for_sale($p) ? $p : null; }
+function lector_pk(): int { static $k = null; if ($k === null) { $st = db()->prepare('SELECT id FROM products WHERE slug=?'); $st->execute([LECTOR_SLUG]); $k = (int)$st->fetchColumn(); } return $k; }
+/** [¿el pedido trae la app?, ¿es lo único?] */
+function lector_en_pedido(array $o): array {
+    $ids = array_map('intval', array_column(order_junta($o), 'id')) ?: [(int)$o['product_id']]; $k = lector_pk();
+    return [$k > 0 && in_array($k, $ids, true), $ids === [$k]];
+}
+/** Código del pedido pagado que trae la app ('' si no la trae). Se crea una sola vez. */
+function lector_acc_pedido(array $o): string {
+    if ($o['status'] !== 'paid' || !lector_en_pedido($o)[0] || !lector_ready()) return '';
+    return lector_acc_nuevo('tienda', 'anio', 'T' . $o['code'], (string)$o['buyer_email'], false);
+}
+/** Suscripciones pagadas por gente que cerró la página antes de volver: se revisan solas. */
+function lector_pendientes(): void {
+    if (time() - (int)setting('lector_pend', '0') < 60) return; setting_set('lector_pend', (string)time());
+    foreach (db()->query("SELECT * FROM lector_pagos WHERE cliente_id=0 AND estado='pending' AND ref<>'' AND created_at BETWEEN (NOW() - INTERVAL 2 DAY) AND (NOW() - INTERVAL 2 MINUTE) ORDER BY id DESC LIMIT 3")->fetchAll() as $p) { try { lector_revisar($p); } catch (Throwable $e) { error_log('lector pend: ' . $e->getMessage()); } }
 }

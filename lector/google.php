@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Entrar con Google: ida y vuelta
 require __DIR__ . '/../lib/bootstrap.php';
-require __DIR__ . '/../lib/lector.php';
+require_once __DIR__ . '/../lib/lector.php';
 header('Cache-Control: no-store');
 $fin = function (string $r): void { header('Location: ' . site_url('lector/') . '?google=' . $r); exit; };
 if (!lector_ready() || !lector_google_ok()) $fin('no');

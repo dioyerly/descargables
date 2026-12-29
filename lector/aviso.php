@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Aviso automático de Mercado Pago para el plan anual del Lector
 require __DIR__ . '/../lib/bootstrap.php';
-require __DIR__ . '/../lib/lector.php';
+require_once __DIR__ . '/../lib/lector.php';
 header('Content-Type: text/plain; charset=utf-8');
 if (!lector_ready() || !mp_configured()) { http_response_code(503); exit('no configurado'); }
 $j = json_decode((string)file_get_contents('php://input'), true) ?: [];
