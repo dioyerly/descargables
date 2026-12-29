@@ -32,7 +32,7 @@ $v = (string)@filemtime(__DIR__ . '/assets/js/site.js');
   <small>El enlace dura <?= (int)cfg('download.days', 7) ?> días y permite hasta <?= (int)cfg('download.max', 5) ?> descargas. Guardá el archivo en un lugar seguro. Es un producto digital: no te llega nada físico.</small><?php endif; ?>
 <?php elseif ($state === 'pending'): ?>
   <div class="k" style="color:var(--acc)">Pago en proceso</div><h1>Estamos <span class="serif">esperando</span> la confirmación.</h1>
-  <p><?= $order['method'] === 'pp' ? 'PayPal' : 'Mercado Pago' ?> todavía no confirmó el pago (con algunos medios tarda unos minutos). Apenas se apruebe te mandamos el enlace a <b><?= h($order['buyer_email']) ?></b>.</p>
+  <p><?= $order['method'] === 'pp' ? 'PayPal' : 'Mercado Pago' ?> todavía no confirmó el pago (con algunos medios tarda unos minutos). Apenas se apruebe te mandamos <?= lector_en_pedido($order)[0] ? (lector_en_pedido($order)[1] ? 'tu código para entrar' : 'el enlace y tu código') : 'el enlace' ?> a <b><?= h($order['buyer_email']) ?></b>.</p>
   <p class="row"><a class="btn" href="">Actualizar</a><a class="btn o" href="<?= h(base_path()) ?>/">Volver al catálogo</a></p>
 <?php elseif ($state === 'fail'): ?>
   <div class="k" style="color:var(--acc)">No se completó</div><h1>El pago <span class="serif">no se aprobó.</span></h1>

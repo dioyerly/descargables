@@ -139,6 +139,7 @@ function app_band(array $a, int $n, string $kind, callable $ask): void {
           <?php if (mp_configured()): ?><button class="btn" type="submit" name="metodo" value="mp">Pagar con Mercado Pago · <?= h(format_price((float)$lp['price'])) ?></button><?php endif; ?>
           <?php if (pp_available($lp)): ?><button class="btn o" type="submit" name="metodo" value="paypal">Pagar desde el exterior · USD <?= h(number_format(pp_usd_amount($lp), 2)) ?> (PayPal)</button><?php endif; ?>
           <?php if ($lm > 0): ?><a href="<?= h($a['link']) ?>#comprar">Prefiero pagar por mes: <?= h(format_price($lm)) ?></a><?php endif; ?>
+        <ul><li>Pago seguro con Mercado Pago<?= pp_available($lp) ? ' o PayPal' : '' ?></li><li>Un solo pago por un año: no se renueva solo</li><li>El código llega a tu mail y también lo ves al terminar de pagar</li><li>Es para una sola persona, en hasta 5 de sus equipos</li><li>La app no trae agendas: subís las tuyas o sumás una</li><li>Es digital: no se envía nada físico</li></ul>
         </form>
         <div class="conag"><b>¿También querés una agenda o un cuaderno?</b><p>Elegí el que te guste y pagás todo junto. La app ya va sumada.</p><a class="btn o" href="<?= h(seccion_url('agendas')) ?>?con=app" data-trk="click:App con agenda">Elegir mi agenda</a></div><?php endif; ?>
       <?php if ($kind === 'soon'): ?><form class="aviso-form" data-aviso="<?= h($a['id']) ?>" action="aviso.php" method="post" novalidate>
