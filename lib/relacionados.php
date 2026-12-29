@@ -53,7 +53,8 @@ function relacionados(array $p, array $todos): array {
         if ($n >= 10 && count($sumar) < 3 && (float)$p['price'] > 0 && product_for_sale($o)) $sumar[] = $o; elseif (count($mas) < 8) $mas[] = $o;
     }
     // la app para abrir las agendas se ofrece siempre, primera (menos en Excel y en las que ya se completan en el navegador)
-    if ($p['type'] !== 'excel' && !($p['type'] === 'both' && !es_mc($p)) && (float)$p['price'] > 0 && ($app = lector_producto($todos))) array_unshift($sumar, lector_junto($app));
+    // en esas queda oculta: aparece sola si la persona ya venía con la app en la compra
+    if ((float)$p['price'] > 0 && $p['id'] !== LECTOR_SLUG && ($app = lector_producto($todos))) array_unshift($sumar, ['oculta' => $p['type'] === 'excel' || ($p['type'] === 'both' && !es_mc($p))] + lector_junto($app));
     return ['sumar' => $sumar, 'mas' => $mas, 'kit' => $kit];
 }
 
@@ -101,8 +102,8 @@ function modelos_html(array $p): void {
 /** Dentro del formulario de compra: productos para sumar, con casilla */
 function sumar_html(array $items, string $titulo): void {
     if (!$items) return; ?>
-<fieldset class="sumar"><legend><?= h($titulo) ?></legend>
-<?php foreach ($items as $o): ?><label class="su"><input type="checkbox" name="mas[]" value="<?= h($o['id']) ?>" data-ars="<?= h((string)(float)$o['price']) ?>" data-usd="<?= h((string)pp_usd_amount($o)) ?>">
+<fieldset class="sumar"<?= array_filter($items, fn($o) => empty($o['oculta'])) ? '' : ' hidden' ?>><legend><?= h($titulo) ?></legend>
+<?php foreach ($items as $o): ?><label class="su"<?= empty($o['oculta']) ? '' : ' hidden' ?>><input type="checkbox" name="mas[]" value="<?= h($o['id']) ?>" data-ars="<?= h((string)(float)$o['price']) ?>" data-usd="<?= h((string)pp_usd_amount($o)) ?>">
 <img src="<?= h(base_path()) ?>/uploads/<?= h(rawurlencode($o['images'][0])) ?>" alt="" width="60" height="60" loading="lazy"><span><b><?= h(titulo_plano($o)) ?></b><small><?= h(uso_label($o)) ?></small><?php if ($mo = modelos($o)): ?><select name="modelo_de[<?= h($o['id']) ?>]" aria-label="Color de <?= h(titulo_plano($o)) ?>"><option value="">Elegí el color</option><?php foreach ($mo as $x): ?><option><?= h($x) ?></option><?php endforeach; ?></select><?php endif; ?></span><em><?php if (!empty($o['antes_app'])): ?><s><span class="vh">Antes </span><?= h(format_price((float)$o['antes_app'])) ?></s><?php endif; ?>+ <?= h(format_price((float)$o['price'])) ?></em></label>
 <?php endforeach; ?></fieldset>
 <?php }

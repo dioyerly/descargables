@@ -81,6 +81,7 @@ $typeLbl = types()[$p['type']] ?? '';
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Vista ampliada"><img id="lbi" alt=""><button class="x" id="lbx" aria-label="Cerrar">✕</button><button class="pv" id="lbp" aria-label="Anterior">‹</button><button class="nx" id="lbn" aria-label="Siguiente">›</button><div class="cap" id="lbc"></div></div>
 <script>window.__IMGS=<?= json_encode($imgs, JSON_UNESCAPED_SLASHES) ?>;window.__TITLE=<?= json_encode($plain, JSON_UNESCAPED_UNICODE) ?>;</script>
 <script src="<?= h($B) ?>/assets/js/detalle.js?v=<?= $v ?>" defer></script>
+<script src="<?= h($B) ?>/assets/js/carrito.js?v=<?= $v ?>" defer></script>
 <script src="<?= h($B) ?>/assets/js/track.js?v=<?= $v ?>" defer></script>
 <script src="<?= h($B) ?>/assets/js/tt-events.js?v=<?= $v ?>" defer></script>
 <script>addEventListener("load",function(){if(window.ttEvent){var d=document.body.dataset,x={contents:[{content_id:d.pid,content_type:"product",content_name:d.title}]};if(+d.price>0){x.value=+d.price;x.currency="ARS"}ttEvent("ViewContent",x)}})</script>
