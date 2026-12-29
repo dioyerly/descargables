@@ -25,7 +25,7 @@ function mp_start_checkout(array $p, string $email): string {
     $back = site_url('gracias.php?o=' . $code);
     $pref = mp_api('POST', '/checkout/preferences', [
         'items' => array_map(fn($x) => [
-            'id' => $x['id'], 'title' => titulo_compra($x), 'description' => $x['id'] === LECTOR_SLUG ? 'App por un año. El código para entrar llega por email.' : 'Producto digital descargable',
+            'id' => $x['id'], 'title' => titulo_compra($x), 'description' => $x['id'] === LECTOR_SLUG ? 'App por ' . (($x['modelo'] ?? '') ?: '12 meses') . '. El código para entrar llega por email.' : 'Producto digital descargable',
             'quantity' => 1, 'currency_id' => 'ARS', 'unit_price' => (float)$x['price'],
         ], $p['junta'] ?? [$p]),
         'payer' => ['email' => $email],
@@ -159,7 +159,7 @@ function order_send_mail(array $order): void {
     if (empty($order['token'])) return;
     $from = (string)cfg('mail_from', 'no-responder@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
     $days = (int)cfg('download.days', 7); $cod = lector_acc_pedido($order);
-    if ($cod !== '' && lector_en_pedido($order)[1]) { lector_acc_mail($cod, (string)$order['buyer_email'], 'anio'); return; }
+    if ($cod !== '' && lector_en_pedido($order)[1]) { lector_acc_mail($cod, (string)$order['buyer_email'], lector_plan_pedido($order)); return; }
     $app = $cod === '' ? '' : "\r\n\r\nTU CÓDIGO PARA EL LECTOR YOYI'R: $cod\r\nEntrá acá, creá tu cuenta y subí tus agendas:\r\n" . lector_link($cod) . "\r\nSirve una sola vez y para una sola persona.";
     $body = "¡Gracias por tu compra!\r\n\r\nProducto: {$order['product_title']}\r\n\r\nDescargalo acá (es un archivo digital, no se envía nada físico; el enlace dura $days días):\r\n" . download_link($order) . $app . "\r\n\r\nPrimero descargá la guía «Empezá por acá», que está arriba de todo en esa página: te explica cómo abrir, escribir e imprimir lo que compraste. Después descargá tus archivos.\r\n\r\nSi un archivo grande tarda unos segundos en abrir la primera vez, es normal: esperá a que cargue.\r\n\r\nSi tenés algún problema, respondé por WhatsApp o Instagram @estrategia.datos.\r\n\r\nEstrategIA · Descargables";
     $headers = "From: EstrategIA Descargables <$from>\r\nContent-Type: text/plain; charset=UTF-8\r\nMIME-Version: 1.0";

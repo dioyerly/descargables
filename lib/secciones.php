@@ -64,7 +64,7 @@ function seccion_url(string $k, string $sub = ''): string { return base_path() .
 
 /** Cómo se usa, en una etiqueta corta */
 function uso_label(array $p): string {
-    if ($p['type'] === 'app') return 'La app para abrirla, escribirla y decorarla. Por un año. El código para entrar llega a tu email.';
+    if ($p['type'] === 'app') return 'La app para abrirla, escribirla y decorarla. Por 12 meses. El código para entrar llega a tu email.';
     if (es_mc($p)) return $p['type'] === 'digital' ? 'Teléfono y tablet' : ($p['type'] === 'both' ? 'Pantalla o impreso' : 'Para imprimir');
     if ($p['type'] === 'digital' && kit_papel($p)) return 'Digital y para imprimir';
     return ['kits' => kit_papel($p) ? 'Kit: digital + para imprimir' : 'Kit digital, con extras', 'telefono' => 'Teléfono y tablet', 'interactivas' => 'Navegador o impresa', 'imprimir' => 'Para imprimir'][uso_de($p)] ?? 'Teléfono y tablet';

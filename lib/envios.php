@@ -34,7 +34,7 @@ function envio_crear(array $items, string $email, int $dias): array {
 function envio_mail(array $o): bool {
     if (empty($o['token'])) return false;
     $from = (string)cfg('mail_from', 'no-responder@' . ($_SERVER['HTTP_HOST'] ?? 'localhost')); $b = biz();
-    $cod = lector_acc_pedido($o); if ($cod !== '' && lector_en_pedido($o)[1]) return lector_acc_mail($cod, (string)$o['buyer_email'], 'anio');
+    $cod = lector_acc_pedido($o); if ($cod !== '' && lector_en_pedido($o)[1]) return lector_acc_mail($cod, (string)$o['buyer_email'], lector_plan_pedido($o));
     $link = download_link($o); $hasta = date('d/m/Y', (int)strtotime((string)$o['expires_at']));
     $l = array_map(fn($x) => $x['t'] . (!empty($x['v']) ? ' (' . $x['v'] . ')' : ''), order_junta($o)) ?: [(string)$o['product_title']];
     $txt = "¡Gracias por tu compra!\r\n\r\nYa podés descargar:\r\n- " . implode("\r\n- ", $l) . "\r\n\r\nDescargalo acá:\r\n$link\r\n\r\n" . ($cod !== '' ? "TU CÓDIGO PARA EL LECTOR YOYI'R: $cod\r\nEntrá acá, creá tu cuenta y subí tus agendas:\r\n" . lector_link($cod) . "\r\n\r\n" : '') . "Primero descargá la guía «Empezá por acá», que está arriba de todo en esa página: te explica cómo abrir, escribir e imprimir. Después descargá tus archivos.\r\n\r\nEl enlace funciona hasta el $hasta. Guardá los archivos en tu teléfono, tablet o computadora.\r\nEs un producto digital: no se envía nada impreso.\r\n\r\n¿Algún problema con la descarga? Respondé este mail.\r\n\r\n{$b['name']}";

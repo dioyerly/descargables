@@ -67,7 +67,7 @@ function pp_start_checkout(array $p, string $email): string {
         'intent' => 'CAPTURE',
         'purchase_units' => [[
             'reference_id' => 'D' . substr($code, 0, 12), 'custom_id' => $code, 'invoice_id' => 'DESC-' . substr($code, 0, 16),
-            'description' => mb_substr($title, 0, 95) . ($p['id'] === LECTOR_SLUG ? ' - 1 año / 1 year access' : ''),
+            'description' => mb_substr($title, 0, 95),
             'amount' => ['currency_code' => 'USD', 'value' => number_format($usd, 2, '.', '')],
         ]],
         'payment_source' => ['paypal' => ['email_address' => $email, 'experience_context' => [

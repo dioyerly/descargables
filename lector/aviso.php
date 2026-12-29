@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Aviso automático de Mercado Pago para el plan anual del Lector
+// Aviso automático de Mercado Pago para los planes de un solo pago del Lector
 require __DIR__ . '/../lib/bootstrap.php';
 require_once __DIR__ . '/../lib/lector.php';
 header('Content-Type: text/plain; charset=utf-8');

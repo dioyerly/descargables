@@ -25,6 +25,7 @@ foreach (array_slice(array_unique(array_filter((array)($_POST['mas'] ?? []), 'is
     if (!$o) $fail('Elegí el color de lo que sumaste a la compra.');
     if (!kit_incluye($p, $o)) $mas[] = lector_junto($o);
 }
+if ($p['id'] === LECTOR_SLUG) $p = lector_con_plan($p, is_string($_POST['plan'] ?? null) && lector_meses($_POST['plan']) ? $_POST['plan'] : 'anio');
 $p = compra_junta($p, $mas);
 $pp = ($_POST['metodo'] ?? '') === 'paypal';
 if ($pp ? !pp_available($p) : !mp_configured()) $fail('Ese medio de pago no está disponible para este producto.');

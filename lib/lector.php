@@ -148,13 +148,30 @@ function lector_cambio(): array {
     return $c;
 }
 /** Precios en pesos (Mercado Pago) y su equivalente del día. Desde el exterior PayPal cobra en dólares. */
+/** Planes de un solo pago: cuántos meses da cada uno (0 = no existe) */
+const LECTOR_PLANES = ['m1' => 1, 'm3' => 3, 'm6' => 6, 'anio' => 12];
+function lector_meses(string $plan): int { return LECTOR_PLANES[$plan] ?? 0; }
+function lector_plan_nombre(string $plan): string { $m = lector_meses($plan); return $m === 1 ? '1 mes' : ($m ? "$m meses" : ''); }
+/** Precio en pesos. Los de menos de 12 meses cuestan, por mes, un 15 % más que el anual. */
+function lector_precio(string $plan): float {
+    $a = (float)setting('lector_anio', '0'); $m = lector_meses($plan);
+    return $m === 0 || $a <= 0 ? 0.0 : ($m === 12 ? $a : round($a / 12 * $m * 1.15, -1));
+}
+/** La app con la duración elegida, lista para cobrar */
+function lector_con_plan(array $p, string $plan): array { return lector_meses($plan) ? ['price' => lector_precio($plan), 'modelo' => lector_plan_nombre($plan)] + $p : $p; }
+/** Qué plan trae un pedido de la tienda (sumada a una agenda es siempre por 12 meses) */
+function lector_plan_pedido(array $o): string {
+    foreach (order_junta($o) as $x) if ((int)$x['id'] === lector_pk()) foreach (LECTOR_PLANES as $k => $_) if (($x['v'] ?? '') === lector_plan_nombre($k)) return $k;
+    return 'anio';
+}
 function lector_precios(): array {
-    $m = (float)setting('lector_mes', '0'); $a = (float)setting('lector_anio', '0'); $mp = mp_configured(); $ext = [];
-    if (pp_configured() && ($m > 0 || $a > 0)) {
-        $c = lector_cambio(); $x = fn(float $ars, string $k): float => !empty($c[$k]) ? round($ars / $c[$k], 2) : 0.0;
-        if ($x(max($m, $a), 'USD') >= 1) foreach (['USD', 'EUR', 'BRL'] as $k) if (!empty($c[$k])) $ext[$k] = ['mes' => $x($m, 'USD') >= 1 ? $x($m, $k) : 0, 'anio' => $x($a, 'USD') >= 1 ? $x($a, $k) : 0];
+    $mp = mp_configured(); $ars = ['mes' => (float)setting('lector_mes', '0')]; foreach (LECTOR_PLANES as $k => $_) $ars[$k] = lector_precio($k);
+    $ext = [];
+    if (pp_configured() && max($ars) > 0) {
+        $c = lector_cambio(); $x = fn(float $v, string $k): float => !empty($c[$k]) ? round($v / $c[$k], 2) : 0.0;
+        if ($x(max($ars), 'USD') >= 1) foreach (['USD', 'EUR', 'BRL'] as $k) if (!empty($c[$k])) $ext[$k] = array_map(fn($v) => $x($v, 'USD') >= 1 ? $x($v, $k) : 0, $ars);   // PayPal: desde USD 1
     }
-    return ['mes' => $mp ? $m : 0, 'anio' => $mp ? $a : 0, 'usd' => $ext['USD']['anio'] ?? 0, 'ext' => (object)$ext];
+    return ($mp ? $ars : array_map(fn() => 0, $ars)) + ['usd' => $ext['USD']['anio'] ?? 0, 'ext' => (object)$ext];
 }
 /** Plan mensual en PayPal para ese monto. Se crea una vez por precio y se reutiliza. */
 function lector_pp_plan(float $usd): string {
@@ -193,40 +210,40 @@ function lector_pagar(array $c, string $plan, string $metodo, string $mailMp): s
         $ref((string)$r['id']); return (string)$r['init_point'];
     }
     if ($metodo === 'paypal') {
-        if ($pr['usd'] < 1) throw new RuntimeException('sin precio');
-        $nuevo($pr['usd'], 'USD', 'pp');
-        $o = pp_api('POST', '/v2/checkout/orders', ['intent' => 'CAPTURE', 'purchase_units' => [['reference_id' => 'L' . substr($code, 0, 12), 'custom_id' => 'LECTOR-' . $code, 'invoice_id' => 'LECT-' . substr($code, 0, 16), 'description' => "Lector YOYI'R - 1 year",
-            'amount' => ['currency_code' => 'USD', 'value' => number_format($pr['usd'], 2, '.', '')]]],
+        $usd = (float)($pr['ext']->USD[$plan] ?? 0); if ($usd < 1) throw new RuntimeException('sin precio');
+        $nuevo($usd, 'USD', 'pp');
+        $o = pp_api('POST', '/v2/checkout/orders', ['intent' => 'CAPTURE', 'purchase_units' => [['reference_id' => 'L' . substr($code, 0, 12), 'custom_id' => 'LECTOR-' . $code, 'invoice_id' => 'LECT-' . substr($code, 0, 16), 'description' => "Lector YOYI'R - " . lector_meses($plan) . ' months',
+            'amount' => ['currency_code' => 'USD', 'value' => number_format($usd, 2, '.', '')]]],
             'payment_source' => ['paypal' => ['experience_context' => ['brand_name' => "YOYI'R", 'shipping_preference' => 'NO_SHIPPING', 'user_action' => 'PAY_NOW', 'return_url' => $volver, 'cancel_url' => $volver . '&no=1']]]], $code);
         foreach (($o['links'] ?? []) as $l) if (in_array($l['rel'] ?? '', ['payer-action', 'approve'], true)) { $ref((string)$o['id']); return (string)$l['href']; }
         throw new RuntimeException('sin enlace');
     }
-    if ($pr['anio'] <= 0) throw new RuntimeException('sin precio');
-    $nuevo($pr['anio'], 'ARS', 'mp');
-    $r = mp_api('POST', '/checkout/preferences', ['items' => [['id' => 'lector-anual', 'title' => "Lector YOYI'R - plan anual", 'description' => 'Acceso digital por 12 meses', 'quantity' => 1, 'currency_id' => 'ARS', 'unit_price' => $pr['anio']]],
+    if (($pr[$plan] ?? 0) <= 0) throw new RuntimeException('sin precio');
+    $nuevo($pr[$plan], 'ARS', 'mp');
+    $r = mp_api('POST', '/checkout/preferences', ['items' => [['id' => 'lector-' . $plan, 'title' => "Lector YOYI'R - " . lector_plan_nombre($plan), 'description' => 'Acceso digital por ' . lector_plan_nombre($plan), 'quantity' => 1, 'currency_id' => 'ARS', 'unit_price' => $pr[$plan]]],
         'payer' => ['email' => $c['email']], 'external_reference' => 'LECTOR-' . $code, 'back_urls' => ['success' => $volver, 'pending' => $volver, 'failure' => $volver . '&no=1'], 'auto_return' => 'approved',
         'notification_url' => site_url('lector/aviso.php'), 'statement_descriptor' => 'ESTRATEGIA'], $code);
     if (empty($r['init_point'])) throw new RuntimeException('sin enlace');
     $ref((string)($r['id'] ?? '')); return (string)$r['init_point'];
 }
 
-/** Suma un año. Una sola vez por pago. */
+/** Suma los meses pagados. Una sola vez por pago. */
 function lector_acreditar(string $code, string $pagoId): void {
-    $pdo = db(); $pdo->beginTransaction();
+    $pdo = db(); $m = lector_meses((string)(lector_pago($code)['plan'] ?? '')) ?: 12; $pdo->beginTransaction();
     try {
         $u = $pdo->prepare("UPDATE lector_pagos SET estado='pagado', pago_id=?, pagado_at=NOW() WHERE code=? AND estado NOT IN ('pagado','devuelto')"); $u->execute([$pagoId, $code]);
-        if ($u->rowCount()) $pdo->prepare('UPDATE lector_clientes c JOIN lector_pagos p ON p.cliente_id=c.id SET c.hasta=DATE_ADD(GREATEST(NOW(), COALESCE(c.hasta, NOW())), INTERVAL 1 YEAR) WHERE p.code=?')->execute([$code]);
+        if ($u->rowCount()) $pdo->prepare('UPDATE lector_clientes c JOIN lector_pagos p ON p.cliente_id=c.id SET c.hasta=DATE_ADD(GREATEST(NOW(), COALESCE(c.hasta, NOW())), INTERVAL ' . $m . ' MONTH) WHERE p.code=?')->execute([$code]);
         $pdo->commit();
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
-    if ($u->rowCount() && ($p = lector_pago($code)) && ($c = lector_cliente_id((int)$p['cliente_id']))) notify_owner("Lector YOYI'R: plan anual pagado", "Cliente: {$c['email']}\r\nMonto: {$p['moneda']} {$p['monto']}\r\n");
+    if ($u->rowCount() && ($p = lector_pago($code)) && ($c = lector_cliente_id((int)$p['cliente_id']))) notify_owner("Lector YOYI'R: plan de " . lector_plan_nombre((string)$p['plan']) . ' pagado', "Cliente: {$c['email']}\r\nMonto: {$p['moneda']} {$p['monto']}\r\n");
 }
 function lector_devolver(string $code): void {
     $u = db()->prepare("UPDATE lector_pagos SET estado='devuelto' WHERE code=? AND estado='pagado'"); $u->execute([$code]);
-    if ($u->rowCount()) db()->prepare('UPDATE lector_clientes c JOIN lector_pagos p ON p.cliente_id=c.id SET c.hasta=DATE_SUB(c.hasta, INTERVAL 1 YEAR) WHERE p.code=?')->execute([$code]);
+    if ($u->rowCount()) db()->prepare('UPDATE lector_clientes c JOIN lector_pagos p ON p.cliente_id=c.id SET c.hasta=DATE_SUB(c.hasta, INTERVAL ' . (lector_meses((string)(lector_pago($code)['plan'] ?? '')) ?: 12) . ' MONTH) WHERE p.code=?')->execute([$code]);
 }
 function lector_aplicar_mp(array $pay): void {
     $ref = (string)($pay['external_reference'] ?? ''); if (!str_starts_with($ref, 'LECTOR-')) return;
-    $p = lector_pago(substr($ref, 7)); if (!$p || $p['plan'] !== 'anio') return;
+    $p = lector_pago(substr($ref, 7)); if (!$p || !lector_meses((string)$p['plan'])) return;
     $s = (string)($pay['status'] ?? '');
     if ($s === 'approved' && ($pay['currency_id'] ?? '') === $p['moneda'] && (float)($pay['transaction_amount'] ?? 0) + 0.001 >= (float)$p['monto']) lector_acreditar($p['code'], (string)$pay['id']);
     elseif (in_array($s, ['refunded', 'charged_back'], true)) lector_devolver($p['code']);
@@ -395,7 +412,7 @@ function lector_acc_nuevo(string $origen, string $plan, ?string $orden, string $
 }
 function lector_link(string $cod): string { return site_url('lector/#c=' . $cod); }
 function lector_acc_mail(string $cod, string $email, string $plan): bool {
-    $d = ['anio' => 'por un año', 'mes' => 'mientras tu suscripción esté activa', 'siempre' => 'para siempre'][$plan] ?? '';
+    $d = ['anio' => 'por 12 meses', 'm1' => 'por 1 mes', 'm3' => 'por 3 meses', 'm6' => 'por 6 meses', 'mes' => 'mientras tu suscripción esté activa', 'siempre' => 'para siempre'][$plan] ?? '';
     return lector_mail($email, "Tu código para entrar al Lector YOYI'R", '¡Gracias por tu compra!', ["Este es tu código para entrar $d:", "*$cod", '1. Tocá el botón de abajo (el código ya va escrito). 2. Creá tu cuenta con Google o con tu correo. 3. Subí tu agenda y empezá a escribir.', 'El código sirve una sola vez y para una sola persona. Después entrás siempre con tu cuenta.', 'In English: this is your access code. Tap the button, then create your account with Google or your email.'], 'Entrar al Lector', lector_link($cod));
 }
 /** Correo simple con botón. Un párrafo que empieza con * se ve como código. */
@@ -428,7 +445,7 @@ function lector_acc_canjear(array $c, string $cod): string {
         db()->prepare('UPDATE lector_pagos SET cliente_id=? WHERE code=?')->execute([$c['id'], substr((string)$a['orden'], 1)]);
         db()->prepare('UPDATE lector_clientes SET hasta=GREATEST(COALESCE(hasta, NOW()), NOW() + INTERVAL 3 DAY) WHERE id=?')->execute([$c['id']]);   // y ahora la fecha real, según el pago
         try { if ($p = lector_pago(substr((string)$a['orden'], 1))) lector_revisar($p); } catch (Throwable $e) { error_log('lector canje: ' . $e->getMessage()); }
-    } else db()->prepare('UPDATE lector_clientes SET hasta=IF(hasta >= ?, hasta, DATE_ADD(GREATEST(NOW(), COALESCE(hasta, NOW())), INTERVAL 1 YEAR)) WHERE id=?')->execute(['2090-01-01', $c['id']]);
+    } else db()->prepare('UPDATE lector_clientes SET hasta=IF(hasta >= ?, hasta, DATE_ADD(GREATEST(NOW(), COALESCE(hasta, NOW())), INTERVAL ' . (lector_meses((string)$a['plan']) ?: 12) . ' MONTH)) WHERE id=?')->execute(['2090-01-01', $c['id']]);
     return '';
 }
 /** Si se devuelve el dinero, el código deja de servir y se quita lo que había sumado. */
@@ -437,7 +454,7 @@ function lector_acc_anular(string $campo, string $v): void {
     $st = db()->prepare('SELECT * FROM lector_accesos WHERE ' . ($campo === 'orden' ? 'orden' : 'codigo') . '=?'); $st->execute([$v]); $a = $st->fetch(); if (!$a) return;
     $u = db()->prepare("UPDATE lector_accesos SET estado='anulado' WHERE codigo=? AND estado<>'anulado'"); $u->execute([$a['codigo']]); if (!$u->rowCount() || $a['estado'] !== 'usado') return;
     if ($a['plan'] === 'siempre') db()->prepare('UPDATE lector_clientes SET hasta=NOW() WHERE id=? AND hasta >= ?')->execute([$a['cliente_id'], '2090-01-01']);
-    elseif ($a['plan'] === 'anio') db()->prepare('UPDATE lector_clientes SET hasta=DATE_SUB(hasta, INTERVAL 1 YEAR) WHERE id=? AND hasta < ?')->execute([$a['cliente_id'], '2090-01-01']);
+    elseif ($m = lector_meses((string)$a['plan'])) db()->prepare('UPDATE lector_clientes SET hasta=DATE_SUB(hasta, INTERVAL ' . $m . ' MONTH) WHERE id=? AND hasta < ?')->execute([$a['cliente_id'], '2090-01-01']);
 }
 
 /* ---------- La app como producto de la tienda ---------- */
@@ -457,7 +474,7 @@ function lector_en_pedido(array $o): array {
 /** Código del pedido pagado que trae la app ('' si no la trae). Se crea una sola vez. */
 function lector_acc_pedido(array $o): string {
     if ($o['status'] !== 'paid' || !lector_en_pedido($o)[0] || !lector_ready()) return '';
-    return lector_acc_nuevo('tienda', 'anio', 'T' . $o['code'], (string)$o['buyer_email'], false);
+    return lector_acc_nuevo('tienda', lector_plan_pedido($o), 'T' . $o['code'], (string)$o['buyer_email'], false);
 }
 /** Suscripciones pagadas por gente que cerró la página antes de volver: se revisan solas. */
 function lector_pendientes(): void {
