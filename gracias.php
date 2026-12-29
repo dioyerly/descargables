@@ -25,7 +25,7 @@ $v = (string)@filemtime(__DIR__ . '/assets/js/site.js');
 <?php if ($state === 'paid'): ?>
   <div class="k" style="color:var(--acc)">Pago aprobado</div><h1>¡Listo! <span class="serif">Es tuyo.</span></h1>
   <p><b><?= h($order['product_title']) ?></b></p>
-  <p>Descargalo con este botón. También te mandamos el enlace a <b><?= h($order['buyer_email']) ?></b> (revisá la carpeta de spam si no llega).</p>
+  <p>Descargalo con este botón. En la página que se abre, <b>bajá primero la guía</b> y después tus archivos. También te mandamos el enlace a <b><?= h($order['buyer_email']) ?></b> (revisá la carpeta de spam si no llega).</p>
   <p class="row"><a class="btn" href="<?= h(base_path()) ?>/descargar.php?t=<?= h($order['token']) ?>">Descargar ahora</a></p>
   <small>El enlace dura <?= (int)cfg('download.days', 7) ?> días y permite hasta <?= (int)cfg('download.max', 5) ?> descargas. Guardá el archivo en un lugar seguro. Es un producto digital: no te llega nada físico.</small>
 <?php elseif ($state === 'pending'): ?>

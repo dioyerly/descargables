@@ -33,19 +33,20 @@ if (!$items) stop('El archivo no está disponible. Escribinos y lo resolvemos.',
 
 $limit = max(1, (int)cfg('download.max', 5)) * count($items);
 $pick = (string)($_GET['f'] ?? '');
-if ($pick === '' && count($items) === 1) $pick = $items[0]['k'];
 
 if ($pick === '') {   // varios archivos: lista de descarga
-    $v = (string)@filemtime(__DIR__ . '/assets/js/site.js'); $B = base_path(); ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    $v = (string)max((int)@filemtime(__DIR__ . '/assets/js/site.js'), (int)@filemtime(__DIR__ . '/assets/css/detalle.css')); $B = base_path(); ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Tus descargas · EstrategIA Descargables</title>
 <link rel="stylesheet" href="<?= h($B) ?>/assets/css/site.css?v=<?= $v ?>"><link rel="stylesheet" href="<?= h($B) ?>/assets/css/detalle.css?v=<?= $v ?>"></head>
 <body class="solo"><header class="pad solid"><a class="logo" href="<?= h($B) ?>/"><img class="mark" src="<?= h($B) ?>/assets/img/logo-emblema.png" alt="" width="34" height="34">EstrategIA<small>Descargables</small></a></header>
-<main class="thanks"><div class="card"><div class="k" style="color:var(--acc)">Tus archivos</div><h1>Descargá <span class="serif">cada uno.</span></h1>
+<main class="thanks"><div class="card"><div class="k" style="color:var(--acc)">Tus archivos</div><h1>Descargá <span class="serif"><?= count($items) > 1 ? 'cada uno.' : 'tu archivo.' ?></span></h1>
+<a class="b-guia" href="<?= h($B) ?>/assets/guia/empeza-por-aca.pdf?v=<?= (string)@filemtime(__DIR__ . '/assets/guia/empeza-por-aca.pdf') ?>" download="Empeza por aca - Guia de uso.pdf"><img src="<?= h($B) ?>/assets/guia/empeza-por-aca.webp" alt="" width="66" height="117"><span><b>Primero descargá esta guía</b><small>Te explica cómo abrir, escribir e imprimir lo que compraste, paso a paso. Se lee en tres minutos.</small><em>Descargar la guía</em></span></a>
+<h2 class="b-t">Después, <?= count($items) > 1 ? 'tus archivos' : 'tu archivo' ?></h2>
 <?php if (count($prods) === 1): ?><p><b><?= h($o['product_title']) ?></b></p><?php endif; ?>
 <?php $corto = fn(string $o): string => trim((string)preg_replace('/^.* - /u', '', pathinfo($o, PATHINFO_FILENAME)));
 $url = fn(array $it): string => $B . '/descargar.php?t=' . $t . '&f=' . $it['k'];
 $hayGr = false; foreach ($prods as $n => $r): $gr = []; $suy = array_filter($items, fn($x) => $x['p'] === $n); foreach ($suy as $it) if ($it['g'] !== '') { $gr[$it['g']][] = $it; $hayGr = true; }
-if (count($prods) > 1): ?><h2 class="b-t"><?= h($r['t'] . (!empty($r['v']) ? ' (' . $r['v'] . ')' : '')) ?></h2><?php endif; ?>
+if (count($prods) > 1): ?><h2 class="b-t b-t2"><?= h($r['t'] . (!empty($r['v']) ? ' (' . $r['v'] . ')' : '')) ?></h2><?php endif; ?>
 <ul class="bajar"><?php foreach ($suy as $it): if ($it['g'] !== '') continue; ?><li><span><b><?= h(isset($it['url']) ? $it['orig'] : $corto($it['orig'])) ?></b><small><?= h(isset($it['url']) ? 'Se abre en otra página' : file_kind($it['orig'])) ?><?= $it['size'] ? ' · ' . h(human_size($it['size'])) : '' ?></small></span><a class="btn" href="<?= h($url($it)) ?>" aria-label="Descargar <?= h($corto($it['orig'])) ?>">Descargar</a></li><?php endforeach; ?></ul>
 <?php if ($gr): ?><h2 class="b-t">Imágenes sueltas</h2><p class="b-p">Tocá una imagen para descargarla. Bajá solo las que te gusten.</p>
 <?php foreach ($gr as $g => $its): ?><details class="b-g"<?= $g === array_key_first($gr) ? ' open' : '' ?>><summary><?= h($g) ?> <small><?= count($its) ?></small></summary>
@@ -57,7 +58,7 @@ document.querySelectorAll('.b-all').forEach(function(b){var t=b.textContent;b.on
  (function n(){if(i>=a.length){b.textContent='Listo. Fijate en tu carpeta de descargas';setTimeout(function(){b.disabled=false;b.textContent=t},6000);return}
   b.textContent='Descargando '+(i+1)+' de '+a.length+'…';var l=document.createElement('a');l.href=a[i++].href;l.download='';document.body.appendChild(l);l.click();l.remove();setTimeout(n,700)})()}});
 </script><p class="b-p">Si el navegador pregunta si permitís varias descargas, tocá «Permitir».</p><?php endif; ?>
-<small>Descargá cada archivo por separado y guardalos. El enlace dura hasta <?= h(date('d/m/Y', strtotime((string)$o['expires_at']))) ?>.</small>
+<small><?= count($items) > 1 ? 'Descargá cada archivo por separado y guardalos.' : 'Guardá el archivo en un lugar seguro.' ?> Los archivos grandes pueden tardar unos segundos en abrir la primera vez: es normal, esperá sin tocar. El enlace dura hasta <?= h(date('d/m/Y', strtotime((string)$o['expires_at']))) ?>.</small>
 </div></main></body></html><?php exit; }
 
 $sel = null; foreach ($items as $it) if ($it['k'] === $pick) $sel = $it;

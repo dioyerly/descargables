@@ -158,7 +158,7 @@ function order_send_mail(array $order): void {
     if (empty($order['token'])) return;
     $from = (string)cfg('mail_from', 'no-responder@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
     $days = (int)cfg('download.days', 7);
-    $body = "¡Gracias por tu compra!\r\n\r\nProducto: {$order['product_title']}\r\n\r\nDescargalo acá (es un archivo digital, no se envía nada físico; el enlace dura $days días):\r\n" . download_link($order) . "\r\n\r\nSi tenés algún problema, respondé por WhatsApp o Instagram @estrategia.datos.\r\n\r\nEstrategIA · Descargables";
+    $body = "¡Gracias por tu compra!\r\n\r\nProducto: {$order['product_title']}\r\n\r\nDescargalo acá (es un archivo digital, no se envía nada físico; el enlace dura $days días):\r\n" . download_link($order) . "\r\n\r\nPrimero descargá la guía «Empezá por acá», que está arriba de todo en esa página: te explica cómo abrir, escribir e imprimir lo que compraste. Después descargá tus archivos.\r\n\r\nSi un archivo grande tarda unos segundos en abrir la primera vez, es normal: esperá a que cargue.\r\n\r\nSi tenés algún problema, respondé por WhatsApp o Instagram @estrategia.datos.\r\n\r\nEstrategIA · Descargables";
     $headers = "From: EstrategIA Descargables <$from>\r\nContent-Type: text/plain; charset=UTF-8\r\nMIME-Version: 1.0";
     @mail($order['buyer_email'], '=?UTF-8?B?' . base64_encode('Tu descarga: ' . $order['product_title']) . '?=', $body, $headers);
 }
