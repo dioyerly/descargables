@@ -660,3 +660,9 @@ html:has(.guia[open]){overflow:hidden}
 .ofapp img{grid-row:span 2;width:150px;height:160px;object-fit:cover;object-position:top;border-radius:14px}.ofapp b{display:block;font:700 21px/1.25 var(--sans);letter-spacing:-.01em}.ofapp small{display:block;margin-top:6px;font:400 15.5px/1.45 var(--sans);color:#55506d;max-width:62ch}.ofapp em{font:700 22px/1.2 var(--sans)}.ofapp s{margin-right:6px;font-weight:400;font-size:.75em;color:#55506d}.ofapp i{margin-left:8px;font:400 13.5px/1.3 var(--sans);color:#55506d}
 .ofapp:hover b{text-decoration:underline;text-underline-offset:4px}.ofapp:focus-visible{outline:3px solid #6f5bb5;outline-offset:3px}
 @media(max-width:700px){.ofapp{grid-template-columns:84px minmax(0,1fr);gap:14px;padding:14px}.ofapp img{width:84px;height:100px}.ofapp b{font-size:17px}.ofapp small{font-size:14px}.ofapp em{grid-column:2;text-align:left;font-size:19px}.ofapp i{display:inline;margin-left:6px}}
+
+/* pagar la app desde Apps web */
+.pagoapp{display:grid;gap:10px;margin-top:20px;max-width:440px;position:relative}.pagoapp label{font:600 14.5px/1.35 var(--sans)}
+.pagoapp input[type=email]{width:100%;min-width:0;min-height:48px;font:500 16px var(--sans);padding:12px 14px;border-radius:12px;border:1px solid #8a8a8a;background:#fff}
+.pagoapp .btn{justify-content:center;width:100%;min-height:52px;cursor:pointer;font-size:15.5px}.pagoapp a{font:600 14.5px var(--sans);text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+.pagoapp .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}

@@ -4,8 +4,8 @@ declare(strict_types=1);
 require __DIR__ . '/lib/bootstrap.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { header('Location: ' . base_path() . '/'); exit; }
 $slug = (string)($_POST['slug'] ?? '');
-$back = $slug === LECTOR_SLUG ? site_url('lector/') : product_url($slug);
-$fail = function (string $m) use ($back) { header('Location: ' . $back . '?err=' . rawurlencode($m) . '#comprar'); exit; };
+$back = $slug === LECTOR_SLUG ? site_url('lector/?comprar=1') : product_url($slug);
+$fail = function (string $m) use ($back) { header('Location: ' . $back . (str_contains($back, '?') ? '&' : '?') . 'err=' . rawurlencode($m) . '#comprar'); exit; };
 if (!empty($_POST['web'])) exit; // trampa para bots
 if (!db_ready() || !(mp_configured() || pp_configured())) $fail('La compra no está disponible por ahora.');
 $p = find_product(tienda_products(), $slug);

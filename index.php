@@ -17,7 +17,7 @@ $heroImgs = [];
 foreach ($products as $p) foreach ($p['images'] as $im) $heroImgs[] = 'uploads/' . rawurlencode($im);
 $v = (string)max((int)@filemtime(__DIR__ . '/assets/js/site.js'), (int)@filemtime(__DIR__ . '/assets/css/site.css'));
 $apps = showcase_load('apps', true); $landings = showcase_load('landings', true);
-if ($lector) array_unshift($apps, ['id' => $lector['id'], 'title' => titulo_plano($lector), 'desc' => $lector['desc'], 'link' => site_url('lector/'), 'tags' => $lector['meta'], 'images' => $lector['images'], 'html' => '', 'price' => '', 'pr' => (float)$lector['price']]);
+if ($lector) array_unshift($apps, ['id' => $lector['id'], 'title' => titulo_plano($lector), 'desc' => $lector['desc'], 'link' => site_url('lector/?comprar=1'), 'tags' => $lector['meta'], 'images' => $lector['images'], 'html' => '', 'price' => '', 'pr' => (float)$lector['price']]);
  $micro = showcase_load('micro', true); $soon = showcase_load('soon', true);
 /* imágenes del inicio: una de cada producto primero (no falta ninguno), después segundas fotos hasta el tope */
 $pick = function (array $items, int $cap): array {
@@ -54,7 +54,7 @@ if ($ver) {
 }
 $tabs = function () use ($SEC, $act) { foreach ($SEC as $k => $x) echo '<a href="' . h(seccion_url($k)) . '" data-sec="' . h($k) . '"' . ($k === $act ? ' class="on" aria-current="page"' : '') . '>' . h($x[1]) . '</a>'; };
 $oferta_app = function () use ($lector) { if (!$lector) return; ?>
-<div class="pad"><a class="ofapp" href="<?= h(site_url('lector/')) ?>" data-trk="click:Lector en sección"><img src="uploads/<?= h(rawurlencode($lector['images'][0])) ?>" alt="" width="220" height="220" loading="lazy"><span><b>¿No tenés dónde abrirla? Sumá el Lector YOYI'R</b><small>La app para abrir, escribir y decorar tus agendas en el teléfono, la tablet o la computadora. Entrás con un código que te llega al correo. La agregás al comprar cualquier agenda o cuaderno, o la comprás sola.</small></span><em><?php $j = lector_junto($lector); if (!empty($j['antes_app'])): ?><s><span class="vh">Antes </span><?= h(format_price((float)$j['antes_app'])) ?></s> <?= h(format_price((float)$j['price'])) ?><i>por un año, al sumarla a una agenda o cuaderno</i><?php else: ?><?= h(format_price((float)$lector['price'])) ?><i>por un año</i><?php endif; ?></em></a></div>
+<div class="pad"><a class="ofapp" href="<?= h(site_url('lector/?comprar=1')) ?>" data-trk="click:Lector en sección"><img src="uploads/<?= h(rawurlencode($lector['images'][0])) ?>" alt="" width="220" height="220" loading="lazy"><span><b>¿No tenés dónde abrirla? Sumá el Lector YOYI'R</b><small>La app para abrir, escribir y decorar tus agendas en el teléfono, la tablet o la computadora. Entrás con un código que te llega al correo. La agregás al comprar cualquier agenda o cuaderno, o la comprás sola.</small></span><em><?php $j = lector_junto($lector); if (!empty($j['antes_app'])): ?><s><span class="vh">Antes </span><?= h(format_price((float)$j['antes_app'])) ?></s> <?= h(format_price((float)$j['price'])) ?><i>por un año, al sumarla a una agenda o cuaderno</i><?php else: ?><?= h(format_price((float)$lector['price'])) ?><i>por un año</i><?php endif; ?></em></a></div>
 <?php };
 $chips = function (string $sec, array $ops) use ($act, $sub) {
     echo '<nav class="filtros" aria-label="Filtrar"><a href="' . h(seccion_url($sec)) . '" data-sub=""' . ($sub === '' || $act !== $sec ? ' class="on"' : '') . '>Todo</a>';
@@ -130,8 +130,16 @@ function app_band(array $a, int $n, string $kind, callable $ask): void {
     <div class="app-info"><div class="k"><?= $label ?> · <?= str_pad((string)($n + 1), 2, '0', STR_PAD_LEFT) ?></div>
       <h3><?= h($a['title']) ?></h3><p><?= h($a['desc']) ?></p>
       <?php if (($a['price'] ?? '') !== ''): $uv = usd_amount((string)$a['price']); $ars = $uv > 0 ? usd_to_ars($uv) : 0; ?><div class="aprice"><small>Desde aprox.</small><b><?= h($uv > 0 ? usd_label($uv) . ($ars > 0 ? ' - ARS ' . number_format($ars, 0, ',', '.') : '') : $a['price']) ?></b><?php if ($ars > 0): ?><span class="ars">Pesos al dólar <?= h(strtolower(explode(' (', dolar_types()[dolar_type()] ?? 'oficial')[0])) ?> de hoy</span><?php endif; ?><em>Es una aproximación: depende de qué tan a medida sea el pedido.</em></div><?php endif; ?>
-      <?php if (($a['pr'] ?? 0) > 0): ?><div class="aprice"><b><?= h(format_price((float)$a['pr'])) ?></b><?php if ($a['id'] === LECTOR_SLUG): ?><span class="ars">Por un año. También hay plan por mes.</span><?php endif; ?></div><?php endif; ?>
+      <?php if (($a['pr'] ?? 0) > 0): ?><div class="aprice"><b><?= h(format_price((float)$a['pr'])) ?></b><?php if ($a['id'] === LECTOR_SLUG): ?><span class="ars">Por un año.<?php $lj = lector_junto(['id' => LECTOR_SLUG, 'price' => (float)$a['pr']]); if (!empty($lj['antes_app'])): ?> Sumada a una agenda o cuaderno te queda en <b><?= h(format_price((float)$lj['price'])) ?></b>.<?php endif; ?></span><?php endif; ?></div><?php endif; ?>
       <?php if ($a['tags']): ?><div class="atags"><?php foreach ($a['tags'] as $t): ?><span><?= h($t) ?></span><?php endforeach; ?></div><?php endif; ?>
+      <?php if ($a['id'] === LECTOR_SLUG && ($lp = lector_producto()) && (mp_configured() || pp_available($lp))): $lm = (float)setting('lector_mes', '0'); ?><form class="pagoapp" method="post" action="comprar.php">
+          <input type="hidden" name="slug" value="<?= h(LECTOR_SLUG) ?>"><input type="text" name="web" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label for="pagoapp-m">Tu email: ahí te llega el código para entrar</label>
+          <input type="email" id="pagoapp-m" name="email" required maxlength="190" autocomplete="email" placeholder="nombre@correo.com">
+          <?php if (mp_configured()): ?><button class="btn" type="submit" name="metodo" value="mp">Pagar con Mercado Pago · <?= h(format_price((float)$lp['price'])) ?></button><?php endif; ?>
+          <?php if (pp_available($lp)): ?><button class="btn o" type="submit" name="metodo" value="paypal">Pagar desde el exterior · USD <?= h(number_format(pp_usd_amount($lp), 2)) ?> (PayPal)</button><?php endif; ?>
+          <?php if ($lm > 0): ?><a href="<?= h($a['link']) ?>#comprar">Prefiero pagar por mes: <?= h(format_price($lm)) ?></a><?php endif; ?>
+        </form><?php endif; ?>
       <?php if ($kind === 'soon'): ?><form class="aviso-form" data-aviso="<?= h($a['id']) ?>" action="aviso.php" method="post" novalidate>
           <input type="email" name="email" required maxlength="190" placeholder="Tu mail" autocomplete="email" aria-label="Tu mail">
           <input type="text" name="web" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -159,7 +167,7 @@ function app_band(array $a, int $n, string $kind, callable $ask): void {
   </article>
 <?php } ?>
 <?php
-$askApp = fn($a) => $a['id'] === LECTOR_SLUG ? [$a['link'], 'Ver y comprar ↗'] : ($a['link'] !== '' ? [$a['link'], 'Ver app ↗'] : [$waMsg('Hola! Me interesa la app "' . $a['title'] . '".'), 'Me interesa']);
+$askApp = fn($a) => $a['id'] === LECTOR_SLUG ? [$a['link'], 'Conocer la app ↗'] : ($a['link'] !== '' ? [$a['link'], 'Ver app ↗'] : [$waMsg('Hola! Me interesa la app "' . $a['title'] . '".'), 'Me interesa']);
 $askMicro = fn($m) => [$waMsg('Hola! Me gustó la micro app "' . $m['title'] . '". Quiero algo así para mi negocio.'), 'Quiero algo así'];
 $askSoon = fn($x) => ['#', ''];
 $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó la landing "' . $l['title'] . '". Quiero una para mi negocio.'), 'Quiero una igual'];
