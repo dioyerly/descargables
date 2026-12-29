@@ -17,7 +17,7 @@ $heroImgs = [];
 foreach ($products as $p) foreach ($p['images'] as $im) $heroImgs[] = 'uploads/' . rawurlencode($im);
 $v = (string)max((int)@filemtime(__DIR__ . '/assets/js/site.js'), (int)@filemtime(__DIR__ . '/assets/css/site.css'));
 $apps = showcase_load('apps', true); $landings = showcase_load('landings', true);
-if ($lector) array_unshift($apps, ['id' => $lector['id'], 'title' => titulo_plano($lector), 'desc' => $lector['desc'], 'link' => site_url('lector/?comprar=1'), 'tags' => $lector['meta'], 'images' => $lector['images'], 'html' => '', 'price' => '', 'pr' => (float)$lector['price']]);
+if ($lector) array_unshift($apps, ['id' => $lector['id'], 'title' => titulo_plano($lector), 'desc' => $lector['desc'], 'link' => site_url('lector/?comprar=1'), 'tags' => $lector['meta'], 'images' => $lector['images'], 'html' => 'lector-yoyir-demo.html', 'price' => '', 'pr' => (float)$lector['price']]);
  $micro = showcase_load('micro', true); $soon = showcase_load('soon', true);
 /* imágenes del inicio: una de cada producto primero (no falta ninguno), después segundas fotos hasta el tope */
 $pick = function (array $items, int $cap): array {
@@ -130,7 +130,7 @@ function app_band(array $a, int $n, string $kind, callable $ask): void {
     <div class="app-info"><div class="k"><?= $label ?> · <?= str_pad((string)($n + 1), 2, '0', STR_PAD_LEFT) ?></div>
       <h3><?= h($a['title']) ?></h3><p><?= h($a['desc']) ?></p>
       <?php if (($a['price'] ?? '') !== ''): $uv = usd_amount((string)$a['price']); $ars = $uv > 0 ? usd_to_ars($uv) : 0; ?><div class="aprice"><small>Desde aprox.</small><b><?= h($uv > 0 ? usd_label($uv) . ($ars > 0 ? ' - ARS ' . number_format($ars, 0, ',', '.') : '') : $a['price']) ?></b><?php if ($ars > 0): ?><span class="ars">Pesos al dólar <?= h(strtolower(explode(' (', dolar_types()[dolar_type()] ?? 'oficial')[0])) ?> de hoy</span><?php endif; ?><em>Es una aproximación: depende de qué tan a medida sea el pedido.</em></div><?php endif; ?>
-      <?php if (($a['pr'] ?? 0) > 0): ?><div class="aprice"><b><?= h(format_price((float)$a['pr'])) ?></b><?php if ($a['id'] === LECTOR_SLUG): ?><span class="ars">Por un año.<?php $lj = lector_junto(['id' => LECTOR_SLUG, 'price' => (float)$a['pr']]); if (!empty($lj['antes_app'])): ?> Sumada a una agenda o cuaderno te queda en <b><?= h(format_price((float)$lj['price'])) ?></b>.<?php endif; ?></span><?php endif; ?></div><?php endif; ?>
+      <?php if (($a['pr'] ?? 0) > 0): ?><div class="aprice"><b><?= h(format_price((float)$a['pr'])) ?></b><?php if ($a['id'] === LECTOR_SLUG): ?><span class="ars">Por un año.<?php $lj = lector_junto(['id' => LECTOR_SLUG, 'price' => (float)$a['pr']]); if (!empty($lj['antes_app'])): ?> Sumada a una agenda o cuaderno te queda en <?= h(format_price((float)$lj["price"])) ?>.<?php endif; ?></span><?php endif; ?></div><?php endif; ?>
       <?php if ($a['tags']): ?><div class="atags"><?php foreach ($a['tags'] as $t): ?><span><?= h($t) ?></span><?php endforeach; ?></div><?php endif; ?>
       <?php if ($a['id'] === LECTOR_SLUG && ($lp = lector_producto()) && (mp_configured() || pp_available($lp))): $lm = (float)setting('lector_mes', '0'); ?><form class="pagoapp" method="post" action="comprar.php">
           <input type="hidden" name="slug" value="<?= h(LECTOR_SLUG) ?>"><input type="text" name="web" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">

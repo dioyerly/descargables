@@ -14,7 +14,7 @@ $n = 0;
 $html = preg_replace('~<head[^>]*>~i', '$0' . $shim, $html, 1, $n);
 if (!$n) $html = $shim . $html;
 header('Content-Type: text/html; charset=utf-8');
-header('Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups allow-modals');
+header('Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups allow-modals allow-popups-to-escape-sandbox');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-cache');
 echo $html;
