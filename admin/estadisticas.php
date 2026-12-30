@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../lib/auth.php';
 require __DIR__ . '/../lib/admin_ui.php';
+require __DIR__ . '/../lib/informe.php';
 require_login();
 if (!db_ready()) { header('Location: setup.php'); exit; }
 extras_ready();
@@ -94,6 +95,7 @@ if ($sids) {
     foreach ($sids as $s) {
         $acts = []; $pv = 0;
         foreach ($ev[$s['sid']] ?? [] as $e) {
+            if ($e['t'] === 'fin') continue;
             if ($e['t'] === 'pv') { $pv++; $x = $e['page'] === 'detalle' ? 'Abrió el detalle de ' . $e['n'] : ($e['page'] === 'legales' ? 'Leyó los legales' : ($e['page'] === 'inicio' ? 'Entró al inicio' : '')); }
             elseif ($e['t'] === 'tab') $x = 'Pestaña ' . ($tabN[$e['n']] ?? $e['n']);
             elseif ($e['t'] === 'seen') $x = 'Vio ' . $e['n'];
@@ -102,6 +104,8 @@ if ($sids) {
             elseif ($e['t'] === 'photos') $x = 'Miró fotos' . ($e['n'] !== '' ? ' de ' . $e['n'] : '');
             elseif ($e['t'] === 'buy') $x = '🛒 Tocó Comprar en ' . $e['n'];
             elseif ($e['t'] === 'aviso') $x = '🔔 Tocó «Avisame» en ' . $e['n'];
+            elseif (in_array($e['t'], ['muerto', 'rabia', 'error'], true)) $x = ['muerto' => 'Tocó algo que no hace nada: ', 'rabia' => 'Tocó varias veces seguidas: ', 'error' => 'Error de la página: '][$e['t']] . $e['n'];
+            elseif (str_starts_with((string)$e['n'], 'Cerró') || str_starts_with((string)$e['n'], 'Empezó')) $x = (string)$e['n'];
             elseif ($e['n'] === 'Descargar guía') $x = '📥 Descargó la guía';
             elseif (str_starts_with((string)$e['n'], 'Guía: ')) $x = 'Miró en la guía: ' . mb_substr((string)$e['n'], 6);
             else $x = 'Tocó «' . $e['n'] . '»';
@@ -129,6 +133,16 @@ admin_head('Estadísticas'); ?>
   <nav class="rng"><?php foreach ($ranges as $k => $l): ?><a href="?d=<?= $k ?>"<?= $k === $d ? ' class="on"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav></div>
 <?php show_flash(); ?>
 <?php if (!$hasData): ?><div class="flash warn">Todavía no hay visitas registradas en este período. Apenas alguien entre a la tienda, los números aparecen acá (podés probar desde un celular que no sea el tuyo o en una ventana de incógnito).</div><?php endif; ?>
+
+<div class="card st-card inf">
+  <div class="inf-t"><h2>Informe para analizar con una IA</h2><p class="muted sm">Junta todo: visitas por día y por hora, de dónde vienen, qué tocan, dónde se van, qué puede molestar, productos, pedidos y un plan para completar. Usa el período que elegiste arriba (<?= h($ranges[$d]) ?>) y no lleva mails ni datos personales.</p></div>
+  <div class="inf-b"><a class="btn" href="informe.php?f=xlsx&amp;d=<?= $d ?>">Descargar Excel</a><a class="btn" href="informe.php?f=pdf&amp;d=<?= $d ?>">Descargar PDF</a><button class="btn o" type="button" id="inf-c">Copiar el pedido para la IA</button></div>
+  <textarea id="inf-x" readonly hidden><?= h(informe_pedido_txt()) ?></textarea>
+</div>
+<style>.inf{display:flex;gap:18px 28px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}.inf-t{flex:1 1 380px}.inf-b{display:flex;gap:10px;flex-wrap:wrap}@media(max-width:760px){.inf-b{width:100%}.inf-b .btn{flex:1 1 100%;justify-content:center}}</style>
+<script>document.getElementById('inf-c').addEventListener('click',function(){var b=this,x=document.getElementById('inf-x'),t=b.textContent;function ok(){b.textContent='Copiado';setTimeout(function(){b.textContent=t},2000)}
+function viejo(){x.hidden=false;x.select();try{document.execCommand('copy');ok()}catch(e){}x.hidden=true}
+if(navigator.clipboard)navigator.clipboard.writeText(x.value).then(ok,viejo);else viejo()});</script>
 
 <div class="kpis">
   <div class="kpi"><small>Personas</small><b><?= $fmt($visitors) ?></b><span>visitantes únicos <?= $delta($visitors, $visitorsPrev) ?></span></div>

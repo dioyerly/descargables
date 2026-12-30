@@ -55,7 +55,7 @@ if ($view === 'pedidos') {
     $hasTrail = orders_trail_ready();
     $cols = 'id, code, product_id, product_title, amount, currency, buyer_email, status, method, fail_reason, downloads, created_at, paid_at' . ($hasTrail ? ', trk_sid, trk_src, trk_own' : '');
     $ped = [];
-    $evq = $pdo->prepare('SELECT ts, t, n, page, src, dev FROM events WHERE sid=? ORDER BY id LIMIT 40');
+    $evq = $pdo->prepare('SELECT ts, t, n, page, src, dev FROM events WHERE sid=? AND t<>\'fin\' ORDER BY id LIMIT 40');
     foreach ($q("SELECT $cols FROM orders ORDER BY id DESC LIMIT 80") as $r) {
         $sid = (string)($r['trk_sid'] ?? ''); $propio = !empty($r['trk_own']); $est = false;
         if ($sid === '' && !$propio) { /* pedido viejo: se estima por el clic en Comprar de ese producto justo antes */

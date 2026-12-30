@@ -138,6 +138,7 @@ function mark_owner_device(bool $on): void {
 function source_label(string $s): string {
     $s = strtolower(trim($s));
     if ($s === '' || $s === 'directo') return 'Directo / WhatsApp / favoritos';
+    if ($s === 'ig') return 'Instagram';
     $map = ['instagram' => 'Instagram', 'facebook' => 'Facebook', 'fb' => 'Facebook', 'google' => 'Google', 'whatsapp' => 'WhatsApp', 'wa.me' => 'WhatsApp', 'tiktok' => 'TikTok',
         'youtube' => 'YouTube', 'youtu.be' => 'YouTube', 'linkedin' => 'LinkedIn', 'lnkd' => 'LinkedIn', 'pinterest' => 'Pinterest', 'pin.it' => 'Pinterest', 't.co' => 'X / Twitter', 'twitter' => 'X / Twitter',
         'x.com' => 'X / Twitter', 'bing' => 'Bing', 'duckduckgo' => 'DuckDuckGo', 'yahoo' => 'Yahoo', 'etsy' => 'Etsy', 'gumroad' => 'Gumroad', 'mercadopago' => 'Mercado Pago', 'estrategia.site' => 'Tus otras páginas (estrategia.site)', 'threads' => 'Threads'];
