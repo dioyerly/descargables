@@ -38,8 +38,6 @@ $uniAdd = function (array $items, string $k, string $l, int $max) use (&$uniCard
         $uniCards[] = ['u' => 'uploads/' . rawurlencode($im), 't' => trim(str_replace('*', '', (string)($it['title'] ?? ''))), 'k' => $k, 'l' => $k === 'cuaderno' ? (temas()[$it['tema'] ?? ''] ?? $l) : $l]; $n++; }
 };
 $uniAdd($agendas, 'agenda', 'Agenda', 4); $uniAdd($mente, 'cuaderno', 'Cuaderno', 2); $uniAdd($apps, 'app', 'App web', 2); $uniAdd($landings, 'landing', 'Landing', 1); $uniAdd($micro, 'micro', 'Micro app', 1);
-/* tira de productos con precio en la primera pantalla del celular: una agenda, un cuaderno, una agenda… */
-$tira = []; for ($i = 0; count($tira) < 10 && ($i < count($agendas) || $i < count($mente)); $i++) foreach ([$agendas, $mente] as $l) if (isset($l[$i])) $tira[] = $l[$i];
 $wa = 'https://wa.me/5491126425994';
 $waMsg = fn(string $t) => $wa . '?text=' . rawurlencode($t);
 // Sección pedida en el link (/agendas, /cuadernos/memoria…)
@@ -56,7 +54,7 @@ if ($ver) {
 }
 $tabs = function () use ($SEC, $act) { foreach ($SEC as $k => $x) echo '<a href="' . h(seccion_url($k)) . '" data-sec="' . h($k) . '"' . ($k === $act ? ' class="on" aria-current="page"' : '') . '>' . h($x[1]) . '</a>'; };
 $oferta_app = function () use ($lector) { if (!$lector) return; ?>
-<div class="pad"><div class="ofapp"><img src="uploads/<?= h(rawurlencode($lector['images'][0])) ?>" alt="" width="220" height="220" loading="lazy"><span><b>¿No tenés dónde abrirla? Sumá el Lector YOYI'R</b><small>La app para abrir, escribir y decorar tus agendas en el teléfono, la tablet o la computadora. Entrás con un código que te llega al correo.</small></span><em><?php $j = lector_junto($lector); if (!empty($j['antes_app'])): ?><s><span class="vh">Antes </span><?= h(format_price((float)$j['antes_app'])) ?></s> <?= h(format_price((float)$j['price'])) ?><i>por un año, al sumarla a una agenda o cuaderno</i><?php else: ?><?= h(format_price((float)$lector['price'])) ?><i>por 12 meses</i><?php endif; ?></em><p class="ofb"><button type="button" class="btn" data-sumar-app data-trk="click:Sumar el Lector">Sumarla a mi compra</button><a class="btn o" href="<?= h(site_url('lector/?comprar=1')) ?>" data-trk="click:Lector en sección">Comprarla sola</a></p></div></div>
+<div class="pad pofapp"><div class="ofapp"><img src="uploads/<?= h(rawurlencode($lector['images'][0])) ?>" alt="" width="220" height="220" loading="lazy"><span><b>¿No tenés dónde abrirla? Sumá el Lector YOYI'R</b><small>La app para abrir, escribir y decorar tus agendas en el teléfono, la tablet o la computadora. Entrás con un código que te llega al correo.</small></span><em><?php $j = lector_junto($lector); if (!empty($j['antes_app'])): ?><s><span class="vh">Antes </span><?= h(format_price((float)$j['antes_app'])) ?></s> <?= h(format_price((float)$j['price'])) ?><i>por un año, al sumarla a una agenda o cuaderno</i><?php else: ?><?= h(format_price((float)$lector['price'])) ?><i>por 12 meses</i><?php endif; ?></em><p class="ofb"><button type="button" class="btn" data-sumar-app data-trk="click:Sumar el Lector">Sumarla a mi compra</button><a class="btn o" href="<?= h(site_url('lector/?comprar=1')) ?>" data-trk="click:Lector en sección">Comprarla sola</a></p></div></div>
 <?php };
 $chips = function (string $sec, array $ops) use ($act, $sub) {
     echo '<nav class="filtros" aria-label="Filtrar"><a href="' . h(seccion_url($sec)) . '" data-sub=""' . ($sub === '' || $act !== $sec ? ' class="on"' : '') . '>Todo</a>';
@@ -88,7 +86,6 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
   <div class="uni-in">
     <div class="uni-txt">
       <h1>Productos digitales para tu vida y tu negocio</h1>
-      <?php if ($tira): ?><ul class="tira" aria-label="Algunos productos"><?php foreach ($tira as $p): $t = titulo_plano($p); ?><li><a href="<?= h(product_url((string)$p['id'])) ?>" data-trk="click:<?= h('Inicio, foto de ' . $t) ?>"><img src="uploads/<?= h(rawurlencode($p['images'][0])) ?>" alt="" width="132" height="150" loading="lazy"><b><?= h($t) ?></b><span><?php if (!empty($p['antes'])): ?><s><span class="vh">Antes </span><?= h(format_price((float)$p['antes'])) ?></s> <?php endif; ?><?= h(format_price((float)$p['price'])) ?></span></a></li><?php endforeach; ?></ul><?php endif; ?>
       <p>Agendas y cuadernos que descargás al instante. Apps, landings y micro apps hechas a medida. Todo es digital, sin envíos físicos.</p>
       <div class="row"><a class="btn" href="#agendas"><?= ($of = promo()) ? 'Ver agendas desde ' . h(format_price($of['precio'])) : 'Ver las agendas' ?></a><a class="btn o" href="<?= h($waMsg('Hola! Quiero pedir algo a medida.')) ?>" target="_blank" rel="noopener">Pedir algo a medida</a></div>
     </div>
@@ -107,7 +104,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
 
 <section id="agendas" class="panel cat" aria-label="Agendas e imprimibles"<?= $act === 'agendas' ? '' : ' hidden' ?>>
   <div class="sechead pad"><h2>Agendas e imprimibles</h2><p>Elegí según cómo la vas a usar: en el teléfono o la tablet, en el navegador o en papel. La comprás y la descargás en el momento.</p><?php if ($of = promo()): ?><p class="pnota"><b>Oferta de las fiestas:</b> agendas a <?= h(format_price($of['precio'])) ?><?php if ($of['kit'] > 0 && array_filter($agendas, fn($p) => $p['type'] === 'kit')): ?> y kits a <?= h(format_price($of['kit'])) ?><?php endif; ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
-  <p class="sinenv"><b>Todo es digital.</b> No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís. <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
+  <p class="sinenv"><b>Todo es digital.</b> <span class="solo-c">Sin envíos.</span><span class="solo-pc">No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís.</span> <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
   <?php $chips('agendas', $subs['agendas']); ?></div>
   <?php $oferta_app(); ?>
   <div class="pad"><?php if (!$agendas): ?><p class="empty">Pronto vas a encontrar acá nuestros descargables.</p><?php endif; ?>
@@ -116,7 +113,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
 
 <section id="mente-clara" class="panel cat mc" aria-label="Cuadernos"<?= $act === 'mente-clara' ? '' : ' hidden' ?>>
   <div class="sechead pad"><h2>Cuadernos para imprimir</h2><p>Juegos y ejercicios para hacer en casa, solos o en familia. Los de memoria, atención y bienestar son de Mente Clara, nuestra línea de apoyo, y no reemplazan a un profesional de la salud.</p><?php if ($of): ?><p class="pnota"><b>Oferta de las fiestas:</b> todo a <?= h(format_price($of['precio'])) ?> hasta el <?= h($of['fecha']) ?>.</p><?php endif; ?>
-  <p class="sinenv"><b>Todo es digital.</b> No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís. <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
+  <p class="sinenv"><b>Todo es digital.</b> <span class="solo-c">Sin envíos.</span><span class="solo-pc">No enviamos ningún producto físico: descargás el archivo y lo usás en tu pantalla o lo imprimís.</span> <button type="button" data-guia data-trk="click:Cómo funciona (sección)">Ver cuál me conviene</button></p>
   <?php $chips('mente-clara', temas()); ?></div>
   <?php $oferta_app(); ?>
   <div class="pad"><div class="grupo suelto" data-grupo="mc-cuadernos"><div class="tjs"><?php foreach ($mente as $p) tarjeta($p); ?></div></div>
