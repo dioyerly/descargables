@@ -5,7 +5,7 @@ require_once __DIR__ . '/fpdf.php';
 /** El mismo informe, en PDF A4 con gráficos simples */
 final class InformePDF extends FPDF {
     private const V = [75, 58, 140], N = [224, 113, 79], T = [32, 26, 43], G = [93, 85, 112], L = [228, 222, 238];
-    private function u(string $s): string { $s = str_replace(['≥', '→', '−'], ['>=', '>', '-'], $s); return (string)@iconv('UTF-8', 'windows-1252//TRANSLIT//IGNORE', $s); }
+    private function u(string $s): string { $s = str_replace(['≥', '→', '−', ' ↗', ' ↓', '↗', '↓'], ['>=', '>', '-', '', '', '', ''], $s); return (string)@iconv('UTF-8', 'windows-1252//TRANSLIT//IGNORE', $s); }
     private function col(array $c, string $q = 'T'): void { ['T' => fn() => $this->SetTextColor(...$c), 'F' => fn() => $this->SetFillColor(...$c), 'D' => fn() => $this->SetDrawColor(...$c)][$q](); }
     private function v($x, bool $p = false): string { if ($x === null) return '-'; if ($p) return number_format((float)$x * 100, 0, ',', '.') . ' %'; if (is_int($x)) return number_format($x, 0, ',', '.'); if (is_float($x)) return number_format($x, fmod($x, 1.0) == 0.0 ? 0 : 1, ',', '.'); return (string)$x; }
     public function Footer(): void { $this->SetY(-11); $this->SetFont('Helvetica', '', 8); $this->col(self::G); $this->Cell(0, 5, $this->u('Informe de la tienda EstrategIA · página ' . $this->PageNo() . ' de {nb}'), 0, 0, 'R'); }
