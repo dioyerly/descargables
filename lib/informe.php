@@ -188,8 +188,8 @@ function informe_pedido(): array {
         'Cómo es la tienda' => [
             'Es ' . site_url('') . ', de EstrategIA (Argentina). Vende productos digitales: no se envía nada físico.',
             'Secciones: ' . $sec . '.',
-            'En el inicio se ve primero un título, dos botones y una animación con portadas que giran. Los productos están más abajo, por secciones.',
-            $o ? 'Al entrar se abre un cartel de oferta después de medio segundo (una vez por visita); en el celular tapa casi toda la pantalla. Oferta vigente: agendas y cuadernos a ' . format_price($o['precio']) . ($o['kit'] > 0 ? ' y kits a ' . format_price($o['kit']) : '') . ' hasta el ' . $o['fecha'] . '. También hay una burbuja de oferta y otra con una guía para elegir.' : 'No hay oferta activa ahora. Hay una burbuja con una guía para elegir.',
+            'En el inicio se ve primero una animación con portadas que giran, un título y dos botones. Desde el 30/12/2026, en el celular también hay una tira de productos con foto y precio debajo del título (sus toques figuran como «Inicio, foto de…» y no suman en «Vieron un producto»). El resto de los productos está más abajo, por secciones.',
+            $o ? 'Desde el 30/12/2026 el cartel de oferta sale a los 20 segundos, una vez por visita, y en el celular es una tarjeta chica abajo; antes salía al medio segundo y tapaba casi toda la pantalla. Compará antes y después de esa fecha. Oferta vigente: agendas y cuadernos a ' . format_price($o['precio']) . ($o['kit'] > 0 ? ' y kits a ' . format_price($o['kit']) : '') . ' hasta el ' . $o['fecha'] . '. Hay una sola burbuja, la de la oferta.' : 'No hay oferta activa ahora. Hay una burbuja con una guía para elegir.',
             'Para comprar hay que abrir el producto, dejar el mail y pagar con Mercado Pago' . (function_exists('pp_configured') && pp_configured() ? ' o PayPal' : '') . '. El archivo se descarga en el momento y también llega por mail.',
             'La gente llega sobre todo por Instagram, Facebook, TikTok y Google.',
         ],

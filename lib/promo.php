@@ -72,7 +72,7 @@ function redes_btn(string $cls = ''): void { ?>
 <a class="btn <?= $cls ?>" href="https://ig.me/m/estrategia.datos" target="_blank" rel="noopener" data-trk="click:Instagram">Instagram</a><a class="btn <?= $cls ?>" href="https://www.tiktok.com/@estrategia.datos" target="_blank" rel="noopener" data-trk="click:TikTok">TikTok</a>
 <?php }
 
-/** Cartel de bienvenida: sale una vez por visita mientras dure la oferta (se apaga junto con ella). */
+/** Cartel de oferta: sale una vez por visita, a los 20 segundos, mientras dure la oferta (se apaga junto con ella). */
 function promo_cartel(int $gratis, bool $kits = false): void {
     $o = promo(); if (!$o) return; ?>
 <dialog class="cartel" id="cartel" aria-labelledby="cartel-t">
@@ -83,7 +83,7 @@ function promo_cartel(int $gratis, bool $kits = false): void {
     <h2 id="cartel-t">Agendas y cuadernos <span>a <?= h(format_price($o['precio'])) ?></span></h2>
     <?php if ($o['kit'] > 0 && $kits): ?><p class="ct-k">Kits con agenda y extras: <b><?= h(format_price($o['kit'])) ?></b></p><?php endif; ?>
     <p>Hasta el <?= h($o['fecha']) ?>. Son archivos digitales: no enviamos ningún producto físico.</p>
-    <a class="btn" href="<?= h(seccion_url('agendas')) ?>" data-sec="agendas" data-trk="click:Cartel · Ver agendas">Ver las agendas</a>
+    <a class="btn" href="<?= h(seccion_url('agendas')) ?>" data-sec="agendas" data-trk="click:Cartel · Ver agendas">Ver las agendas</a><a class="ct-2" href="<?= h(seccion_url('mente-clara')) ?>" data-sec="mente-clara" data-trk="click:Cartel · Ver cuadernos">Ver los cuadernos</a>
   </div>
   <div class="ct-b">
     <div><h3>Nuevo: cuadernos para imprimir</h3><p>También a <?= h(format_price($o['precio'])) ?>. Para la memoria, la atención, la ansiedad y el ánimo.</p><a class="lk" href="<?= h(seccion_url('mente-clara')) ?>" data-sec="mente-clara" data-trk="click:Cartel · Ver cuadernos">Ver los cuadernos</a></div>
@@ -93,5 +93,8 @@ function promo_cartel(int $gratis, bool $kits = false): void {
 <script>(function(){var d=document.getElementById('cartel');if(!d||!d.showModal)return;try{if(sessionStorage.getItem('cartel_x'))return}catch(e){}
 d.querySelector('.ct-x').addEventListener('click',function(){d.close()});
 d.addEventListener('click',function(e){if(e.target===d||e.target.closest('[data-sec]'))d.close()});
-setTimeout(function(){if(d.open)return;d.showModal();try{sessionStorage.setItem('cartel_x','1')}catch(e){}},500)})();</script>
+/* sale a los 20 segundos. En el celular es una tarjeta abajo que deja seguir mirando; no aparece si hay otra ventana abierta o alguien está escribiendo */
+function abrir(){if(d.open)return;var a=document.activeElement;if(document.querySelector('dialog[open],.lb.open')||document.hidden||document.body.classList.contains('conapp')||(a&&/^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName))){setTimeout(abrir,5000);return}
+if(matchMedia('(max-width:860px)').matches){d.show();if(document.activeElement)document.activeElement.blur()}else d.showModal();try{sessionStorage.setItem('cartel_x','1')}catch(e){}}
+setTimeout(abrir,20000)})();</script>
 <?php }

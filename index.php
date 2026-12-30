@@ -38,6 +38,8 @@ $uniAdd = function (array $items, string $k, string $l, int $max) use (&$uniCard
         $uniCards[] = ['u' => 'uploads/' . rawurlencode($im), 't' => trim(str_replace('*', '', (string)($it['title'] ?? ''))), 'k' => $k, 'l' => $k === 'cuaderno' ? (temas()[$it['tema'] ?? ''] ?? $l) : $l]; $n++; }
 };
 $uniAdd($agendas, 'agenda', 'Agenda', 4); $uniAdd($mente, 'cuaderno', 'Cuaderno', 2); $uniAdd($apps, 'app', 'App web', 2); $uniAdd($landings, 'landing', 'Landing', 1); $uniAdd($micro, 'micro', 'Micro app', 1);
+/* tira de productos con precio en la primera pantalla del celular: una agenda, un cuaderno, una agenda… */
+$tira = []; for ($i = 0; count($tira) < 10 && ($i < count($agendas) || $i < count($mente)); $i++) foreach ([$agendas, $mente] as $l) if (isset($l[$i])) $tira[] = $l[$i];
 $wa = 'https://wa.me/5491126425994';
 $waMsg = fn(string $t) => $wa . '?text=' . rawurlencode($t);
 // Sección pedida en el link (/agendas, /cuadernos/memoria…)
@@ -86,6 +88,7 @@ $chips = function (string $sec, array $ops) use ($act, $sub) {
   <div class="uni-in">
     <div class="uni-txt">
       <h1>Productos digitales para tu vida y tu negocio</h1>
+      <?php if ($tira): ?><ul class="tira" aria-label="Algunos productos"><?php foreach ($tira as $p): $t = titulo_plano($p); ?><li><a href="<?= h(product_url((string)$p['id'])) ?>" data-trk="click:<?= h('Inicio, foto de ' . $t) ?>"><img src="uploads/<?= h(rawurlencode($p['images'][0])) ?>" alt="" width="132" height="150" loading="lazy"><b><?= h($t) ?></b><span><?php if (!empty($p['antes'])): ?><s><span class="vh">Antes </span><?= h(format_price((float)$p['antes'])) ?></s> <?php endif; ?><?= h(format_price((float)$p['price'])) ?></span></a></li><?php endforeach; ?></ul><?php endif; ?>
       <p>Agendas y cuadernos que descargás al instante. Apps, landings y micro apps hechas a medida. Todo es digital, sin envíos físicos.</p>
       <div class="row"><a class="btn" href="#agendas"><?= ($of = promo()) ? 'Ver agendas desde ' . h(format_price($of['precio'])) : 'Ver las agendas' ?></a><a class="btn o" href="<?= h($waMsg('Hola! Quiero pedir algo a medida.')) ?>" target="_blank" rel="noopener">Pedir algo a medida</a></div>
     </div>
@@ -248,7 +251,7 @@ $askLand = fn($l) => [$l['link'] !== '' ? $l['link'] : $waMsg('Hola! Me gustó l
 </main>
 <?php include __DIR__ . '/lib/footer.php'; ?>
 <?php if ($products) promo_cartel(count(gratis_products()), (bool)array_filter($products, fn($p) => $p['type'] === 'kit'));
-guia_burbuja();
+guia_burbuja('', !$products || !promo()); // una sola burbuja: mientras hay oferta queda la de la oferta
 if ($products) promo_bubble('#agendas', max(array_map(fn($p) => (int)($p['off'] ?? 0), $products))); ?>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Vista ampliada"><img id="lbi" alt=""><button class="x" id="lbx" aria-label="Cerrar">✕</button><button class="pv" id="lbp" aria-label="Anterior">‹</button><button class="nx" id="lbn" aria-label="Siguiente">›</button><div class="cap" id="lbc"></div></div>

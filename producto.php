@@ -74,7 +74,7 @@ $typeLbl = types()[$p['type']] ?? '';
 </main>
 <?php mas_html($rel['mas']); ?>
 
-<?php guia_burbuja($p['type'] === 'excel' ? 'excel' : (!en_agendas($p) ? 'cuadernos' : (es_mc($p) ? 'telefono' : ['telefono' => 'notas', 'interactivas' => 'interactivas', 'imprimir' => 'imprimir', 'kits' => 'kit'][uso_de($p)]))); ?>
+<?php guia_burbuja($p['type'] === 'excel' ? 'excel' : (!en_agendas($p) ? 'cuadernos' : (es_mc($p) ? 'telefono' : ['telefono' => 'notas', 'interactivas' => 'interactivas', 'imprimir' => 'imprimir', 'kits' => 'kit'][uso_de($p)])), !(promo() && promo_alcanza($p) && $sale)); ?>
 <?php if (promo_alcanza($p) && $sale) promo_bubble('#comprar', 0, (int)($p['off'] ?? 0), (float)$p['price']); ?>
 <?php $footBack = true; include __DIR__ . '/lib/footer.php'; ?>
 

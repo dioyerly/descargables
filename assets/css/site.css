@@ -684,3 +684,25 @@ body.conapp .promo,body.conapp .gb,body.conapp .totop{margin-bottom:92px}body.co
 .pagoapp .pt:has(input:checked){box-shadow:inset 0 0 0 2.5px #6f5bb5;background:#efeaf9}.pagoapp .pt:has(input:focus-visible){outline:3px solid #6f5bb5;outline-offset:2px}
 .pagoapp:has([data-nopp]:checked) [value=paypal]{display:none}
 .pagoapp .pt b{grid-column:2;grid-row:1;text-align:right}.pagoapp .pt small:last-child:not(:nth-of-type(1)){text-align:right}
+
+/* celular: productos con precio en la primera pantalla, cartel chico abajo y una sola burbuja */
+.tira,.ct-2{display:none}
+@media(max-width:860px){
+  .uni-stage{aspect-ratio:2}.uni .uni-txt{display:flex;flex-direction:column;padding-bottom:26px}
+  .uni h1{font-size:clamp(29px,8.3vw,50px);line-height:.98}
+  .tira{display:flex;gap:12px;list-style:none;margin:18px -22px 0;padding:0 22px 4px;overflow-x:auto;scroll-padding-left:22px;scroll-snap-type:x proximity;scrollbar-width:none}.tira::-webkit-scrollbar{display:none}
+  .tira li{flex:0 0 132px;scroll-snap-align:start}.tira a{display:block;color:#fff;text-decoration:none}
+  .tira img{display:block;width:132px;height:150px;object-fit:cover;object-position:top;border-radius:12px;background:#241b52}
+  .tira b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:700 15px/1.2 var(--sans);margin-top:9px}
+  .tira a>span{display:block;font:800 17px/1.2 var(--sans);margin-top:4px}.tira s{font-weight:500;font-size:13px;color:#c9c0ec}
+  .uni-txt>p{margin-top:20px}.uni-txt .row{margin-top:20px}
+  html:has(.cartel[open]){overflow:visible}
+  .cartel{position:fixed;inset:auto 12px max(12px,env(safe-area-inset-bottom,0px));margin:0;width:auto;z-index:70;border-radius:18px;box-shadow:0 18px 50px -10px rgba(0,0,0,.55)}
+  .cartel[open]{display:block}.cartel .ct-b,.cartel .ct-m,.cartel .ct-k{display:none}
+  .cartel .ct-o{display:flex;flex-flow:row wrap;align-items:center;gap:6px 18px;padding:16px 18px}.cartel .ct-o p,.cartel .ct-o h2{flex:1 0 100%;padding-right:44px}
+  .cartel .ct-o p{font-size:14px;line-height:1.35}.cartel .ct-o h2{font-size:21px;line-height:1.1}.cartel .ct-o h2 span{display:inline;font-size:1em;letter-spacing:-.03em;white-space:nowrap}.cartel .ct-o h2+p,.cartel .ct-o h2~p{padding-right:0}
+  .cartel .ct-o .btn{margin-top:6px;padding:13px 20px;font-size:15px}.cartel .ct-2{display:inline-block;margin-top:6px;padding:12px 0;color:#fff;font:600 15px/1.2 var(--sans);text-underline-offset:4px}
+  .cartel .ct-x{right:8px;top:8px}
+  body:has(.cartel[open]) .promo,body:has(.cartel[open]) .totop{visibility:hidden}
+  body.det .gb.arriba{visibility:hidden} /* al entrar a un producto no tapa el precio */
+}
